@@ -1,0 +1,23 @@
+# Dependensi (paket pihak ketiga) — tidak perlu ikut disimpan di GitHub
+node_modules/
+
+# Hasil build / kompilasi
+dist/
+build/
+.next/
+out/
+
+# Rahasia: kunci, password, koneksi database — JANGAN PERNAH ikut ke GitHub
+.env
+.env.*
+!.env.example
+
+# File sementara sistem
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Cache
+.vercel/
+.cache/

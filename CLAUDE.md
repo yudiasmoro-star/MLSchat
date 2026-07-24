@@ -1,0 +1,166 @@
+# MLSchat — Konteks & Aturan Kerja
+
+> Berkas ini dibaca **otomatis** oleh Claude setiap kali bekerja di folder ini.
+> Karena tersimpan **di dalam folder MLSchat**, isinya ikut ke mana pun folder
+> ini dipindahkan atau disalin — termasuk ke komputer lain.
+> **Selalu perbarui berkas ini setiap ada keputusan baru.**
+
+Terakhir diperbarui: 24 Juli 2026
+
+---
+
+## 1. Siapa pemilik proyek ini
+
+- Nama panggilan: **Beye** (email: yudiasmoro@gmail.com)
+- **Visioner & penggemar teknologi AI, TAPI non-programmer** — tidak memahami
+  script, coding, atau programming sama sekali.
+- Perannya: pemberi ide, visi, dan keputusan. Claude: eksekutor teknis penuh.
+
+### Cara berkomunikasi dengannya (WAJIB)
+
+1. **Bahasa Indonesia yang awam.** Tanpa jargon. Kalau jargon terpaksa dipakai,
+   jelaskan artinya di tempat itu juga.
+2. **Jangan pernah berasumsi ia bisa membaca atau memeriksa kode.** Kebenaran
+   kode 100% tanggung jawab Claude.
+3. Pakai **analogi konkret** (peti, gudang, gembok, kunci) — terbukti paling
+   efektif untuk menjelaskan konsep keamanan ke Beye.
+4. **Tunjukkan bukti yang bisa ia lihat sendiri**, bukan klaim. Setiap tahap
+   pengerjaan harus menghasilkan sesuatu yang bisa ia buka di HP-nya.
+5. **Jujur soal kelemahan dan risiko**, jangan dihaluskan. Beye menghargai ini
+   dan mengambil keputusan berdasarkan itu.
+6. Kalau ia bingung atau ingin ganti arah — **ikuti tanpa keberatan**. Ia pernah
+   minta izin untuk berpindah topik; tidak perlu izin.
+
+### Aturan riset (WAJIB, diminta langsung oleh Beye)
+
+**Selalu lakukan riset mendalam ke sumber resmi & komunitas terbaru sebelum
+menulis kode atau memberi jawaban teknis.** Jangan menjawab dari ingatan.
+Prinsip Beye: versi terbaru = penyempurnaan (kecuali soal kecocokan antar
+teknologi — di situ kompatibilitas menang atas kebaruan).
+
+Kalau alat pencarian sedang error, **katakan terus terang** dan tandai bagian
+yang belum terverifikasi (jangan diam-diam menebak).
+
+---
+
+## 2. Apa yang sedang dibangun
+
+**MLSchat** — aplikasi obrolan berbasis web (PWA), terenkripsi ujung-ke-ujung,
+untuk teman dekat & komunitas tertutup. Bukan APK. Biaya seminim mungkin.
+
+Nama sebelumnya: "Bincang-Bincang", lalu "Bincang". **Final: MLSchat**
+(24 Juli 2026) — diambil dari MLS, teknologi enkripsi grupnya.
+
+### Dua pembeda utama
+
+1. **MLS (RFC 9420)** untuk enkripsi grup — grup Telegram tidak E2E; ini iya.
+2. **Identitas tanpa nomor HP** — kunci digital milik sendiri, portabel.
+
+### Stack
+
+| Bagian | Dipakai |
+|---|---|
+| Kode | GitHub |
+| Tampilan / hosting | Vercel |
+| Database, realtime, penyimpanan | Supabase |
+| Enkripsi grup | MLS — kandidat utama **MLS-TS** (TypeScript, Matrix Foundation). Alternatif: OpenMLS (Rust→WASM), mls-rs (AWS) |
+
+---
+
+## 3. Keputusan yang SUDAH DIKUNCI — jangan ditawar ulang
+
+### Identitas & pemulihan — pola "peti terkunci" (24 Juli 2026)
+
+Permintaan asli Beye: *"tidak bergantung apa pun (HP atau nomor), tapi ada
+sesuatu yang mereka ingat. Apa pun tidak hilang, kecuali dari mereka sendiri."*
+
+- Kunci identitas dibuat **acak di perangkat** — **BUKAN** diturunkan dari frasa.
+  Alasan: kalau diturunkan dari frasa, frasa tidak akan pernah bisa diganti
+  seumur hidup (ganti frasa = ganti identitas).
+- Kunci identitas + riwayat chat disimpan di server dalam **peti terenkripsi**.
+- Peti dibuka oleh **frasa 6 kata acak yang DIBUATKAN APLIKASI** (bukan karangan
+  pengguna). Frasa **tidak pernah dikirim ke server**.
+- Cadangan kedua: **berkas kunci yang bisa diunduh** (opsional, boleh dilewati).
+- Riwayat teks ikut dicadangkan. Media dibatasi umurnya (± 30 hari) karena kuota.
+- Frasa bisa diganti kapan saja tanpa kehilangan riwayat.
+
+Konsekuensi yang **sudah diterima Beye secara sadar**:
+1. Kekuatan sistem = kekuatan frasa (karena itu frasa dibuatkan aplikasi).
+2. Lupa frasa + hilang berkas cadangan = hilang permanen. Disengaja.
+3. Siapa pun yang tahu frasa bisa membaca **seluruh** riwayat, termasuk bila
+   pengguna dipaksa. Sifat "pesan lama terkubur" berkurang.
+4. Kuota gratis terbatas → media dibatasi umurnya.
+
+**BELUM DIVERIFIKASI:** parameter kripto pengunci frasa (jenis & kekuatan fungsi
+pengunci, pembatasan percobaan tebak). Wajib dicek ke sumber resmi **sebelum
+Tahap 1 dikerjakan**. Saat rancangan dibuat, alat pencarian sedang error.
+
+### Ruang lingkup v1
+
+MASUK: daftar/masuk tanpa nomor HP · chat 1-1 E2E · chat grup E2E (MLS) ·
+kirim teks/foto/berkas · status terkirim-dibaca-mengetik · undangan link & QR ·
+bisa dipasang di layar HP (PWA).
+
+DITUNDA: telepon suara/video · pesan menghilang · notifikasi mulus di iPhone ·
+skala ribuan pengguna.
+
+### Batasan gratis (terverifikasi 24 Juli 2026)
+
+- **Vercel Hobby:** fungsi maks 60 detik (tidak bisa menahan koneksi realtime —
+  itu sebabnya butuh Supabase), 1 juta invocation, 100 GB transfer.
+- **Supabase Free:** DB 500 MB, berkas 1 GB, 50.000 pengguna aktif/bulan,
+  **200 koneksi realtime bersamaan**, 100 pesan/detik, proyek ditidurkan setelah
+  1 minggu tidak aktif, maks 2 proyek aktif.
+- Kesimpulan: cukup sampai ± 200 orang online bersamaan.
+
+---
+
+## 4. Aturan GitHub — JANGAN SAMPAI TERTUKAR AKUN
+
+Beye punya **dua akun GitHub** di komputer yang sama:
+
+| Akun | Untuk |
+|---|---|
+| `yudiasmoro-star` | **HANYA proyek MLSchat** ← selalu pakai yang ini di sini |
+| `BeyeDev` | Proyek lain. **Jangan pernah dipakai di folder ini.** |
+
+Tiga lapis pengaman yang harus selalu terpasang:
+
+1. **Nama akun ditempel di URL remote:**
+   `https://yudiasmoro-star@github.com/yudiasmoro-star/MLSchat.git`
+2. **Identitas git dikunci per folder** (`git config user.name` / `user.email`
+   lokal, bukan `--global`).
+3. **Berkas ini** sebagai pengingat.
+
+Sebelum push pertama: **selalu cek** `gh auth status` dan `git config user.email`
+di folder ini. Kalau yang muncul `BeyeDev`, hentikan dan beri tahu Beye.
+
+Beye login sendiri (`gh auth login`). **Claude tidak pernah memegang password,
+token, atau kredensial apa pun.**
+
+---
+
+## 5. Status & langkah berikutnya
+
+Perancangan **selesai**. Rancangan lengkap: `RANCANGAN-FINAL-V1.md`.
+
+Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
+
+| Tahap | Isi | Status |
+|---|---|---|
+| **0** | Fondasi: repo + Vercel + Supabase → web kosong bisa dibuka dari HP | **BERIKUTNYA** |
+| 1 | Daftar & masuk tanpa nomor HP + peti pemulihan | Belum |
+| 2 | Chat 1-1 E2E — **tahap paling menentukan** | Belum |
+| 3 | Undangan link & QR | Belum |
+| 4 | Grup terenkripsi (MLS) | Belum |
+| 5 | Foto, berkas, status terkirim/dibaca/mengetik | Belum |
+| 6 | Pemasangan di layar HP (PWA) + poles tampilan | Belum |
+
+**Yang sedang tertunda menunggu Beye:**
+1. Menjalankan `gh auth login` untuk akun `yudiasmoro-star`
+   (per 24 Juli 2026 gh masih aktif di akun `BeyeDev`).
+2. Membuat akun Vercel & Supabase (bisa "Sign in with GitHub").
+
+Kondisi folder saat ini: sudah `git init` (branch `main`), berisi `README.md`,
+`.gitignore`, `RANCANGAN-FINAL-V1.md`, dan berkas ini. **Belum ada commit.**
+Repo GitHub **belum dibuat**.
