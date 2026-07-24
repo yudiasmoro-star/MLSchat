@@ -11,19 +11,21 @@
 }
 
 :root {
-  --bg: #0e0f0d; /* ink hangat, near-black */
-  --bg-2: #14150f;
-  --surface-solid: #16170f;
-  --line: #2a2c24; /* hairline */
-  --line-soft: #20221b;
-  --text: #ece7dc; /* parchment hangat */
-  --text-dim: #9a988c;
-  --text-mute: #6f6e64;
-  --accent: #c2a15e; /* kuningan halus */
-  --accent-2: #d8bd82;
-  --safe: #86ab8c; /* sage tenang */
-  --danger: #d99a72;
-  --radius: 14px;
+  /* Monokrom — nyaris tanpa warna, minimalis. Kontras & tipografi,
+     bukan warna, yang bekerja. */
+  --bg: #0a0a0b; /* near-black netral */
+  --bg-2: #101012;
+  --surface-solid: #101012;
+  --line: #262629; /* hairline */
+  --line-soft: #1a1a1c;
+  --text: #ededee; /* off-white netral */
+  --text-dim: #9a9a9e;
+  --text-mute: #67676b;
+  --accent: #ededee; /* aksen = putih (untuk tombol utama) */
+  --accent-2: #ffffff;
+  --safe: #cfcfd2; /* penanda "aman" pun netral */
+  --danger: #c9c9cc;
+  --radius: 12px;
   --maxw: 540px;
 }
 
@@ -32,13 +34,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(
-      120% 80% at 50% -10%,
-      #16180f 0%,
-      var(--bg) 60%
-    );
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-body), system-ui, -apple-system, "Segoe UI", sans-serif;
   min-height: 100dvh;
@@ -51,7 +47,7 @@ body {
 }
 
 ::selection {
-  background: rgba(194, 161, 94, 0.28);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* ---------- Kerangka ---------- */
@@ -99,7 +95,7 @@ body {
   font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--text-mute);
   font-weight: 500;
 }
 
@@ -162,20 +158,21 @@ body {
 }
 
 .ex-bubble.open {
-  background: rgba(134, 171, 140, 0.08);
-  border-color: rgba(134, 171, 140, 0.35);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.22);
   color: var(--text);
 }
 
 .ex-bubble.locked {
-  background: rgba(194, 161, 94, 0.06);
-  border-color: rgba(194, 161, 94, 0.3);
+  background: rgba(255, 255, 255, 0.015);
+  border-color: var(--line);
+  border-style: dashed;
 }
 
 .ex-cipher {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   letter-spacing: 0.05em;
-  color: var(--accent);
+  color: var(--text-mute);
   font-size: 13px;
   transition: opacity 0.4s ease;
 }
@@ -353,12 +350,12 @@ body {
 
 .btn.primary {
   background: var(--accent);
-  color: #1a1608;
+  color: var(--bg);
   font-weight: 600;
 }
 
 .btn.primary:not(:disabled):hover {
-  background: var(--accent-2);
+  background: #ffffff;
 }
 
 .btn.ghost {
@@ -436,7 +433,7 @@ body {
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 11px;
   font-weight: 500;
-  color: var(--accent);
+  color: var(--text-mute);
   min-width: 14px;
 }
 
@@ -484,13 +481,11 @@ body {
 }
 
 .dot.ok {
-  background: var(--safe);
-  box-shadow: 0 0 9px rgba(134, 171, 140, 0.6);
+  background: var(--text);
 }
 
 .dot.pending {
-  background: var(--accent);
-  box-shadow: 0 0 9px rgba(194, 161, 94, 0.5);
+  background: var(--text-mute);
 }
 
 .row .label {
