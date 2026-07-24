@@ -170,7 +170,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
 | **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — tampilan selesai, kripto peti tertunda |
-| 2 | Chat 1-1 E2E — **tahap paling menentukan** | 🔨 **SEDANG** — kode lengkap & teruji; tinggal tabel Supabase dibuat |
+| 2 | Chat 1-1 E2E — **tahap paling menentukan** | ✅ **SELESAI** (25 Jul 2026) — terbukti ujung-ke-ujung |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
 | 5 | Foto, berkas, status terkirim/dibaca/mengetik | Belum |
@@ -258,8 +258,29 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
   dua kuncian pesan sama menghasilkan sandi berbeda.
 - `JUMLAH_KATA_FRASA` = **8** (keputusan Beye 25 Jul 2026, bukan lagi
   provisional). 8 × 11 bit = 88 bit.
-- **BELUM DIUJI ujung-ke-ujung** karena tabel Supabase belum dibuat. Begitu
-  Beye menjalankan `supabase/skema-tahap2.sql`, uji dua tab browser.
+#### ✅ TERBUKTI UJUNG-KE-UJUNG — 25 Juli 2026
+
+Beye sudah menjalankan `supabase/skema-tahap2.sql`; tabel `profil` & `pesan`
+ADA. Uji dilakukan dengan **dua pihak sungguhan di dua proses terpisah**:
+browser (Beye, kode `Z6PSMKGC`) ↔ `uji/teman.mts` (kode `TEMANUJI`,
+identitas & kunci sendiri).
+
+Hasil:
+1. Browser → teman: pesan terbuka utuh di sisi teman.
+2. Teman → browser: balasan **muncul sendiri di layar tanpa memuat ulang**
+   (realtime jalan), sudah dalam keadaan terbaca. Status ruang:
+   "terkunci · tersambung langsung".
+3. Nama panggilan lawan terbaca dari tabel `profil`.
+4. **Dibaca memakai `SUPABASE_SECRET_KEY` (kunci induk, kuasa penuh atas
+   database): tidak ada SATU KATA PUN dari pesan asli yang terlihat.**
+   Hanya `{"v":1,"amplop":[…]}` berisi kunci ephemeral + sandi.
+
+Cara mengulang uji ini:
+`node --experimental-strip-types uji/teman.mts <KODE_BROWSER> "pesan"`
+
+Catatan: 2 baris pesan uji masih tertinggal di database Beye (ruang
+`TEMANUJI~Z6PSMKGC`) — sengaja dibiarkan supaya bisa dilihat sendiri.
+Boleh dihapus kapan saja.
 
 #### ✅ RISET KRIPTO SELESAI — TERVERIFIKASI 25 Juli 2026
 
