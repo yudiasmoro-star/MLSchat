@@ -239,7 +239,43 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
   `PGRST205 table not found` (artinya URL+kunci benar, tinggal tabelnya);
   pesan galat sudah diterjemahkan ke bahasa awam.
 
-#### ⚠️ Riset kripto MASIH BUNTU (25 Jul 2026)
+#### ✅ RISET KRIPTO SELESAI — TERVERIFIKASI 25 Juli 2026
+
+**Cara mengakalinya (PENTING untuk sesi berikutnya):** WebSearch & WebFetch
+tetap error (galat akses model `cc/claude-haiku-4-5`), TAPI jaringan keluar
+lewat Bash/`curl` **terbuka**. Jadi: `curl` dokumen resminya ke scratchpad,
+lalu baca sendiri pakai Grep/Read. Terbukti bekerja. **Jangan lagi menyimpulkan
+"riset mustahil" hanya karena WebSearch mati.**
+
+Sumber yang benar-benar diunduh & dibaca (bukan dari ingatan):
+
+1. **RFC 9180 (HPKE)** — registry KEM: `0x0020 = DHKEM(X25519, HKDF-SHA256)`,
+   Nsecret/Nenc/Npk/Nsk = 32, kolom Recommended = **yes**.
+   Registry AEAD: `0x0001 AES-128-GCM`, `0x0002 AES-256-GCM`,
+   `0x0003 ChaCha20Poly1305` (Nk 16/32/32, Nn 12, Nt 16).
+2. **RFC 9420 (MLS)** §17.1 + teks: cipher suite **wajib** untuk MLS 1.0 =
+   `MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519` (0x0001). Kutipan: "MLS
+   clients MUST implement this cipher suite."
+   → **KOREKSI usulan lama:** pakai **AES-128-GCM**, bukan AES-256-GCM, supaya
+   Tahap 2 sebidang dengan Tahap 4 (MLS). Tanda tangan: **Ed25519**.
+3. **MDN browser-compat-data** (`api/SubtleCrypto.json`) — X25519 di WebCrypto:
+   **Chrome 133+, Safari 17+, Firefox 130+**; `safari_ios: "mirror"` → iOS
+   Safari 17+ juga. Ed25519: Chrome 137+, Safari 17+, Firefox 129+.
+   Ditambah uji langsung di browser Beye: X25519/Ed25519/AES-GCM/HKDF/PBKDF2
+   semua **BISA**.
+4. **OWASP Password Storage Cheat Sheet** — Argon2id minimum **19 MiB memori,
+   t=2, p=1**. Kalau butuh FIPS: PBKDF2-HMAC-SHA256 **600.000** iterasi.
+   Argon2id TIDAK ada di WebCrypto → pakai `@noble/hashes` 2.2.0 (punya
+   `./argon2.js`; sekeluarga dengan `@scure/bip39` yang sudah dipakai).
+5. **Kekuatan frasa** (dihitung dari wordlist BIP39 terpasang: 2048 kata =
+   11 bit/kata): **6 kata = 66 bit**, 8 kata = 88 bit, 10 = 110, 12 = 132.
+   Penilaian jujur: 66 bit + Argon2id kuat melawan penyerang biasa, tapi
+   marginnya tipis dibanding norma 128 bit — dan peti itu tersimpan di server,
+   jadi bisa digempur luring selamanya, sementara biaya serangan selalu turun.
+   **Usul: naikkan ke 8 kata.** `JUMLAH_KATA_FRASA` masih PROVISIONAL →
+   keputusan ada di Beye.
+
+#### (Riwayat) Kebuntuan riset sebelumnya — 24 & awal 25 Jul 2026
 
 WebSearch & WebFetch **error lagi** sepanjang sesi 25 Juli (galat akses model
 `cc/claude-haiku-4-5`). Jadi parameter kripto **tetap belum terverifikasi** —
@@ -250,18 +286,16 @@ Yang BERHASIL diverifikasi tanpa internet (uji langsung di browser, 25 Jul):
 tersedia** di WebCrypto browser Chromium yang dipakai Beye.
 **BELUM diuji di Safari/iPhone** — jangan diklaim aman untuk iPhone.
 
-**KEPUTUSAN BEYE (25 Jul 2026): TUNGGU riset jalan dulu.** Ditawari tiga
-pilihan (tunggu / pasang-dengan-tanda-belum-terverifikasi / pasang-anggap-final),
-Beye memilih **menunggu**. Jadi: **JANGAN menulis kode penguncian pesan sampai
-WebSearch/WebFetch pulih dan parameternya dicek ke sumber resmi.** Langkah
-pertama di sesi berikutnya: coba WebSearch. Kalau hidup, riset dulu, baru koding.
+Keputusan Beye siang 25 Jul 2026 (sebelum riset berhasil): **tunggu riset**.
+Syarat itu kini **sudah terpenuhi** — lihat bagian "RISET KRIPTO SELESAI"
+di atas. Kode penguncian boleh ditulis, dengan susunan yang sudah terverifikasi.
 
-Usulan susunan penguncian (BELUM DIVERIFIKASI, jangan dikodekan sebelum
-riset jalan): X25519 (kunci ephemeral tiap pesan) → HKDF-SHA256 → AES-256-GCM.
-Ini pola HPKE (RFC 9180) yang juga jadi dasar MLS, jadi selaras dengan Tahap 4.
-Kelemahan yang HARUS diberitahukan ke Beye kalau ini dipakai: tidak ada
-"double ratchet" seperti Signal → tidak ada pemulihan otomatis kalau kunci
-identitas bocor.
+Susunan penguncian yang dipakai (TERVERIFIKASI, sesuai cipher suite wajib MLS):
+X25519 (kunci ephemeral tiap pesan) → HKDF-SHA256 → **AES-128-GCM**,
+tanda tangan Ed25519.
+Kelemahan yang HARUS diberitahukan ke Beye: tidak ada "double ratchet" seperti
+Signal → kalau kunci identitas bocor, pesan lama ikut terbaca. Ini pilihan
+sadar demi bisa naik ke MLS di Tahap 4.
 - **Repo GitHub:** `yudiasmoro-star/MLSchat` (private), branch `main`, sudah
   beberapa commit. Remote: `https://yudiasmoro-star@github.com/yudiasmoro-star/MLSchat.git`.
 - **Live di internet:** **https://mlschat.vercel.app** — halaman fondasi
