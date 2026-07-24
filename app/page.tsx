@@ -190,8 +190,8 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
         </div>
 
         <footer className="page-foot">
-          MLSchat v0.1 · masih dibangun. Penguncian pesan belum aktif — kalau
-          sudah, kami tunjukkan buktinya di sini.
+          MLSchat v0.1 · masih dibangun. Obrolan berdua sudah dikunci; grup
+          belum. Yang belum jadi selalu kami sebut belum jadi.
         </footer>
       </div>
     );
@@ -385,20 +385,32 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                     Frasa {JUMLAH_KATA_FRASA} kata dibuatkan dan bisa disimpan
                   </span>
                 </li>
+                <li className="done">
+                  <span className="mark" aria-hidden="true">
+                    ●
+                  </span>
+                  <span>
+                    Obrolan berdua yang terkunci
+                    <span className="when">
+                      teks dikunci di perangkatmu; server hanya menyimpan sandi
+                      acak
+                    </span>
+                  </span>
+                </li>
               </ul>
             </div>
 
             <div>
-              <p className="section-label">Sedang diuji</p>
+              <p className="section-label">Obrolan</p>
               <p className="muted" style={{ fontSize: "14px" }}>
-                Pipa pesannya baru terpasang: pesan sudah bisa berpindah antar
-                perangkat secara langsung. Tapi{" "}
-                <strong>isinya belum dikunci</strong> — jadi ini masih uji coba,
-                bukan tempat mengobrol sungguhan.
+                Tukar kodemu dengan teman, lalu mengobrol. Isi pesan dikunci di
+                perangkat ini sebelum dikirim — di server yang tersimpan hanya
+                sandi acak. Kamu bisa memeriksanya sendiri lewat tombol di dalam
+                ruang obrolan.
               </p>
               <div className="actions" style={{ marginTop: "12px" }}>
-                <Link href="/chat" className="btn ghost small">
-                  Coba kirim pesan (uji coba)
+                <Link href="/chat" className="btn primary small">
+                  Mulai mengobrol
                 </Link>
               </div>
             </div>
@@ -418,14 +430,14 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                     </span>
                   </span>
                 </li>
-                <li className="wip">
+                <li className="later">
                   <span className="mark" aria-hidden="true">
                     ○
                   </span>
                   <span>
-                    Penguncian pesan
+                    Kirim foto dan berkas
                     <span className="when">
-                      pipanya sudah jalan; isinya yang belum dikunci
+                      untuk sekarang baru teks yang bisa dikirim
                     </span>
                   </span>
                 </li>

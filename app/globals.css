@@ -911,6 +911,12 @@ body {
   border-bottom-left-radius: 5px;
 }
 
+.gagal-buka {
+  font-style: normal;
+  opacity: 0.65;
+  font-size: 13.5px;
+}
+
 .gelembung-jam {
   font-size: 11px;
   opacity: 0.6;

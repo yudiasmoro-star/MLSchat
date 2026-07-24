@@ -1,47 +1,63 @@
 "use client";
 
-// MLSchat — Tahap 2, bagian A: PIPA PESAN (belum ada penguncian).
+// MLSchat — Tahap 2: obrolan berdua yang TERKUNCI.
 //
-// Yang dibuktikan halaman ini: pesan benar-benar berpindah antar perangkat
-// lewat internet, dan muncul seketika tanpa memuat ulang halaman.
+// Alur satu pesan:
+//   1. Teks dikunci di perangkat ini (lihat app/lib/kripto.ts).
+//   2. Yang dikirim ke server hanya hasil kuncian — server tidak punya
+//      kunci pembukanya.
+//   3. Di perangkat lawan bicara, pesan dibuka kembali.
 //
-// YANG BELUM ADA: penguncian. Isi pesan masih tersimpan sebagai teks biasa
-// di database. Panel "Yang dilihat server" di bawah memperlihatkan hal itu
-// apa adanya — bukan untuk menakuti, tapi supaya jelas apa yang nanti
-// diperbaiki oleh lapisan penguncian.
+// Pengirim SELALU ikut jadi penerima saat mengunci; kalau tidak, ia tidak
+// bisa membaca ulang pesannya sendiri.
+//
+// Panel "lihat apa yang tersimpan di server" sengaja dipertahankan — sekarang
+// ia memperlihatkan sandi acak, bukan lagi teks terbaca. Itu buktinya.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ambilIdentitas, type Identitas } from "../lib/identity";
 import { ambilKlien, ruangBerdua } from "../lib/supabase";
+import { bukaPesan, kunciPesan, kunciPublikDariSeed } from "../lib/kripto";
 
-type Pesan = {
+type BarisPesan = {
   id: number;
   ruang: string;
   pengirim: string;
-  isi: string;
+  isi: string; // yang tersimpan di server — sudah terkunci
   dikirim_pada: string;
+};
+
+type PesanTampil = BarisPesan & {
+  teks: string | null; // hasil buka; null kalau gagal
+  gagal?: string;
 };
 
 /** Ubah pesan galat teknis jadi kalimat yang bisa dipahami tanpa jargon. */
 function jelaskanGalat(e: unknown): string {
-  // Supabase melempar objek biasa (bukan Error), jadi jangan andalkan
-  // instanceof saja — kalau tidak, yang muncul cuma "[object Object]".
   let pesan: string;
   if (e instanceof Error) {
     pesan = e.message;
   } else if (e && typeof e === "object") {
     const o = e as { message?: unknown; code?: unknown; details?: unknown };
     pesan =
-      [o.message, o.details, o.code].filter((x) => typeof x === "string").join(" · ") ||
-      "Terjadi gangguan yang tidak dikenali.";
+      [o.message, o.details, o.code]
+        .filter((x) => typeof x === "string")
+        .join(" · ") || "Terjadi gangguan yang tidak dikenali.";
   } else {
     pesan = String(e);
   }
+
   if (/schema cache|does not exist|PGRST205/i.test(pesan)) {
     return (
       "Tabel pesannya belum dibuat di Supabase. Jalankan sekali isi berkas " +
       "supabase/skema-tahap2.sql di SQL Editor Supabase, lalu buka ulang halaman ini."
+    );
+  }
+  if (/kunci_publik|column .* does not exist/i.test(pesan)) {
+    return (
+      "Rancangan tabelnya masih versi lama. Jalankan ulang isi berkas " +
+      "supabase/skema-tahap2.sql di SQL Editor Supabase."
     );
   }
   if (/Failed to fetch|NetworkError/i.test(pesan)) {
@@ -55,19 +71,21 @@ export default function ChatPage() {
   const [siap, setSiap] = useState(false);
   const [kodeTeman, setKodeTeman] = useState("");
   const [ruang, setRuang] = useState<string | null>(null);
-  const [pesan, setPesan] = useState<Pesan[]>([]);
+  const [pesan, setPesan] = useState<PesanTampil[]>([]);
   const [draf, setDraf] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const [tersambung, setTersambung] = useState(false);
   const [kirimSedangJalan, setKirimSedangJalan] = useState(false);
   const [lihatMentah, setLihatMentah] = useState(false);
   const [kodeTersalin, setKodeTersalin] = useState(false);
+  const [kunciTeman, setKunciTeman] = useState<string | null>(null);
+  const [namaTeman, setNamaTeman] = useState<string | null>(null);
+  const [menungguTeman, setMenungguTeman] = useState(false);
 
   const bawah = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const ada = ambilIdentitas();
-    setIdentitas(ada);
+    setIdentitas(ambilIdentitas());
     setSiap(true);
   }, []);
 
@@ -75,7 +93,23 @@ export default function ChatPage() {
     bawah.current?.scrollIntoView({ block: "end" });
   }, [pesan.length]);
 
-  const tambahTanpaGanda = useCallback((baru: Pesan) => {
+  /** Buka satu baris dari server jadi teks yang bisa dibaca. */
+  const bukaBaris = useCallback(
+    async (baris: BarisPesan, seedHex: string): Promise<PesanTampil> => {
+      try {
+        return { ...baris, teks: await bukaPesan(baris.isi, seedHex) };
+      } catch (e) {
+        return {
+          ...baris,
+          teks: null,
+          gagal: e instanceof Error ? e.message : "tidak bisa dibuka",
+        };
+      }
+    },
+    []
+  );
+
+  const tambahTanpaGanda = useCallback((baru: PesanTampil) => {
     setPesan((lama) =>
       lama.some((p) => p.id === baru.id)
         ? lama
@@ -83,7 +117,6 @@ export default function ChatPage() {
     );
   }, []);
 
-  // Masuk ke ruang: daftarkan diri, ambil riwayat, lalu dengarkan pesan baru.
   useEffect(() => {
     if (!ruang || !identitas) return;
 
@@ -93,15 +126,35 @@ export default function ChatPage() {
     (async () => {
       try {
         const klien = await ambilKlien();
+        const kodeLawan = ruang
+          .split("~")
+          .find((k) => k !== identitas.kodePublik)!;
+        const pubKita = kunciPublikDariSeed(identitas.seedHex);
 
-        // Perkenalkan diri supaya lawan bicara bisa melihat nama panggilan.
+        // Umumkan kunci publik kita supaya teman bisa mengunci pesan untuk kita.
+        // Yang diumumkan hanya kunci PEMBUKA GEMBOK — bukan kunci rahasia.
         await klien.from("profil").upsert(
           {
             kode_publik: identitas.kodePublik,
             nickname: identitas.nickname,
+            kunci_publik: pubKita,
           },
           { onConflict: "kode_publik" }
         );
+
+        // Ambil kunci publik lawan bicara.
+        const { data: profilTeman, error: galatProfil } = await klien
+          .from("profil")
+          .select("nickname, kunci_publik")
+          .eq("kode_publik", kodeLawan)
+          .maybeSingle();
+
+        if (galatProfil) throw galatProfil;
+        if (batal) return;
+
+        setNamaTeman(profilTeman?.nickname ?? null);
+        setKunciTeman(profilTeman?.kunci_publik ?? null);
+        setMenungguTeman(!profilTeman?.kunci_publik);
 
         const { data, error } = await klien
           .from("pesan")
@@ -112,7 +165,14 @@ export default function ChatPage() {
 
         if (error) throw error;
         if (batal) return;
-        setPesan((data as Pesan[]) ?? []);
+
+        const dibuka = await Promise.all(
+          ((data as BarisPesan[]) ?? []).map((b) =>
+            bukaBaris(b, identitas.seedHex)
+          )
+        );
+        if (batal) return;
+        setPesan(dibuka);
 
         const kanal = klien
           .channel(`ruang:${ruang}`)
@@ -124,15 +184,16 @@ export default function ChatPage() {
               table: "pesan",
               filter: `ruang=eq.${ruang}`,
             },
-            (muatan) => tambahTanpaGanda(muatan.new as Pesan)
+            async (muatan) => {
+              const baris = muatan.new as BarisPesan;
+              tambahTanpaGanda(await bukaBaris(baris, identitas.seedHex));
+            }
           )
           .subscribe((status) => {
             if (!batal) setTersambung(status === "SUBSCRIBED");
           });
 
-        lepas = () => {
-          klien.removeChannel(kanal);
-        };
+        lepas = () => klien.removeChannel(kanal);
       } catch (e) {
         if (!batal) setGalat(jelaskanGalat(e));
       }
@@ -143,7 +204,7 @@ export default function ChatPage() {
       setTersambung(false);
       if (lepas) lepas();
     };
-  }, [ruang, identitas, tambahTanpaGanda]);
+  }, [ruang, identitas, bukaBaris, tambahTanpaGanda]);
 
   function mulaiObrolan() {
     const kode = kodeTeman.trim().toUpperCase();
@@ -154,25 +215,42 @@ export default function ChatPage() {
     }
     setGalat(null);
     setPesan([]);
+    setKunciTeman(null);
+    setNamaTeman(null);
     setRuang(ruangBerdua(identitas.kodePublik, kode));
   }
 
   async function kirim() {
     const isi = draf.trim();
     if (!isi || !ruang || !identitas || kirimSedangJalan) return;
+    if (!kunciTeman) {
+      setGalat(
+        "Belum bisa mengunci: temanmu belum pernah membuka halaman ini, " +
+          "jadi kunci gemboknya belum ada. Minta dia membuka /chat sekali."
+      );
+      return;
+    }
 
     setKirimSedangJalan(true);
     setDraf("");
     try {
+      const pubKita = kunciPublikDariSeed(identitas.seedHex);
+      // Dikunci untuk teman DAN untuk diri sendiri, supaya kita masih bisa
+      // membaca ulang pesan kita sendiri nanti.
+      const terkunci = await kunciPesan(isi, [kunciTeman, pubKita]);
+
       const klien = await ambilKlien();
       const { data, error } = await klien
         .from("pesan")
-        .insert({ ruang, pengirim: identitas.kodePublik, isi })
+        .insert({ ruang, pengirim: identitas.kodePublik, isi: terkunci })
         .select()
         .single();
 
       if (error) throw error;
-      if (data) tambahTanpaGanda(data as Pesan);
+      if (data) {
+        tambahTanpaGanda(await bukaBaris(data as BarisPesan, identitas.seedHex));
+      }
+      setGalat(null);
     } catch (e) {
       setDraf(isi); // kembalikan tulisannya supaya tidak hilang
       setGalat(jelaskanGalat(e));
@@ -204,7 +282,7 @@ export default function ChatPage() {
         <main className="card">
           <h2 className="card-title">Belum ada identitas</h2>
           <p className="muted">
-            Buat identitas dulu di halaman utama, baru bisa mencoba mengobrol.
+            Buat identitas dulu di halaman utama, baru bisa mengobrol.
           </p>
           <div className="actions">
             <Link href="/" className="btn primary">
@@ -223,24 +301,14 @@ export default function ChatPage() {
           <div className="wordmark small">
             MLS<span>chat</span>
           </div>
-          <span className="chip quiet">uji coba pipa pesan</span>
+          <span className="chip quiet">obrolan berdua</span>
         </header>
-
-        <p className="note" style={{ marginTop: 0 }}>
-          <strong>Ini uji coba, bukan obrolan sungguhan.</strong> Pesan di sini
-          dikirim <strong>apa adanya</strong> — belum dikunci. Jangan menulis
-          apa pun yang benar-benar pribadi dulu. Yang sedang dibuktikan halaman
-          ini cuma satu: pesannya benar-benar sampai ke perangkat lain.
-        </p>
 
         {!ruang ? (
           <>
-            <h2 className="card-title" style={{ marginTop: "22px" }}>
-              Mulai uji coba
-            </h2>
+            <h2 className="card-title">Mulai mengobrol</h2>
             <p className="muted">
-              Buka halaman ini juga di perangkat atau browser lain, lalu tukar
-              kode di bawah.
+              Buka halaman ini juga di perangkat lain, lalu tukar kode di bawah.
             </p>
 
             <div className="kode-box">
@@ -286,11 +354,25 @@ export default function ChatPage() {
             <div className="ruang-bar">
               <div>
                 <div className="ruang-nama">
-                  Ruang dengan{" "}
-                  <strong>{ruang.split("~").find((k) => k !== identitas.kodePublik)}</strong>
+                  {namaTeman ? (
+                    <>Ruang dengan {namaTeman}</>
+                  ) : (
+                    <>
+                      Ruang dengan{" "}
+                      <strong>
+                        {ruang
+                          .split("~")
+                          .find((k) => k !== identitas.kodePublik)}
+                      </strong>
+                    </>
+                  )}
                 </div>
                 <div className="ruang-status">
-                  {tersambung ? "tersambung langsung" : "menyambungkan…"}
+                  {kunciTeman
+                    ? tersambung
+                      ? "terkunci · tersambung langsung"
+                      : "terkunci · menyambungkan…"
+                    : "menunggu kunci temanmu"}
                 </div>
               </div>
               <button
@@ -299,11 +381,21 @@ export default function ChatPage() {
                   setRuang(null);
                   setPesan([]);
                   setGalat(null);
+                  setMenungguTeman(false);
                 }}
               >
                 Keluar ruang
               </button>
             </div>
+
+            {menungguTeman && (
+              <p className="note">
+                <strong>Belum bisa mengirim.</strong> Temanmu belum pernah
+                membuka halaman obrolan, jadi kunci gemboknya belum tersedia di
+                server. Minta dia membuka MLSchat sekali, lalu masuk ulang ke
+                ruang ini.
+              </p>
+            )}
 
             <div className="pesan-kotak">
               {pesan.length === 0 && (
@@ -318,7 +410,13 @@ export default function ChatPage() {
                     p.pengirim === identitas.kodePublik ? "saya" : "dia"
                   }`}
                 >
-                  <span className="gelembung-isi">{p.isi}</span>
+                  <span className="gelembung-isi">
+                    {p.teks ?? (
+                      <em className="gagal-buka">
+                        (tidak bisa dibuka di perangkat ini)
+                      </em>
+                    )}
+                  </span>
                   <span className="gelembung-jam">
                     {new Date(p.dikirim_pada).toLocaleTimeString("id-ID", {
                       hour: "2-digit",
@@ -333,15 +431,18 @@ export default function ChatPage() {
             <div className="kirim-bar">
               <input
                 className="input"
-                placeholder="Tulis pesan uji coba…"
+                placeholder={
+                  kunciTeman ? "Tulis pesan…" : "Menunggu kunci temanmu…"
+                }
                 value={draf}
+                disabled={!kunciTeman}
                 onChange={(e) => setDraf(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && kirim()}
               />
               <button
                 className="btn primary"
                 onClick={kirim}
-                disabled={!draf.trim() || kirimSedangJalan}
+                disabled={!draf.trim() || kirimSedangJalan || !kunciTeman}
               >
                 Kirim
               </button>
@@ -359,18 +460,19 @@ export default function ChatPage() {
                   : "lihat apa yang tersimpan di server sekarang"}
               </button>
               {lihatMentah && (
-                <div className="reveal-box">
-                  {pesan.length === 0
-                    ? "(masih kosong)"
-                    : pesan.map((p) => `${p.pengirim}: ${p.isi}`).join("\n")}
-                </div>
-              )}
-              {lihatMentah && (
-                <p className="hint">
-                  Persis seperti itulah isi database saat ini — terbaca jelas.
-                  Inilah yang akan berubah menjadi sandi acak begitu lapisan
-                  penguncian dipasang.
-                </p>
+                <>
+                  <div className="reveal-box">
+                    {pesan.length === 0
+                      ? "(masih kosong)"
+                      : pesan.map((p) => p.isi).join("\n\n")}
+                  </div>
+                  <p className="hint">
+                    Itulah seluruh isi database untuk ruang ini. Tidak ada satu
+                    kata pun dari pesanmu di sana — yang tersimpan hanya hasil
+                    kuncian. Kunci pembukanya tidak pernah keluar dari
+                    perangkatmu.
+                  </p>
+                </>
               )}
             </div>
           </>

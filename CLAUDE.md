@@ -170,7 +170,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
 | **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — tampilan selesai, kripto peti tertunda |
-| 2 | Chat 1-1 E2E — **tahap paling menentukan** | 🔨 **SEDANG** — pipa pesan siap, penguncian belum |
+| 2 | Chat 1-1 E2E — **tahap paling menentukan** | 🔨 **SEDANG** — kode lengkap & teruji; tinggal tabel Supabase dibuat |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
 | 5 | Foto, berkas, status terkirim/dibaca/mengetik | Belum |
@@ -238,6 +238,28 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 - Terverifikasi di lokal: /api/konfigurasi `siap:true`; Supabase menyahut
   `PGRST205 table not found` (artinya URL+kunci benar, tinggal tabelnya);
   pesan galat sudah diterjemahkan ke bahasa awam.
+
+#### Tahap 2 — bagian B (PENGUNCIAN) SELESAI DIKODE & TERUJI, 25 Jul 2026
+
+- `app/lib/kripto.ts` — X25519 (ephemeral tiap pesan) → HKDF-SHA256 →
+  AES-128-GCM. Sesuai cipher suite WAJIB MLS (lihat riset di bawah).
+  - X25519 dari `@noble/curves` 2.2.0, **bukan** WebCrypto: WebCrypto X25519
+    baru ada di Chrome 133+/Safari 17+, HP lebih tua akan gagal total.
+    AES-GCM & HKDF tetap WebCrypto (dukungan sangat luas).
+  - Kunci obrolan **diturunkan dari `seedHex`** yang sudah ada → seed tetap
+    satu-satunya rahasia yang perlu dicadangkan peti nanti.
+  - Satu pesan dibungkus jadi BEBERAPA amplop (penerima + pengirim sendiri).
+    Tanpa amplop untuk diri sendiri, pengirim tak bisa baca ulang pesannya.
+  - Konteks HKDF mengikat ephPub‖tujuanPub (pola HPKE) supaya kunci turunan
+    tidak bisa dipakai ulang di percakapan lain.
+- `uji/kripto.mts` — jalankan: `node --experimental-strip-types uji/kripto.mts`
+  6 uji LULUS: sandi tidak memuat teks asli · penerima bisa buka · pengirim
+  bisa buka · orang luar ditolak · **pesan yang diutak-atik ditolak** ·
+  dua kuncian pesan sama menghasilkan sandi berbeda.
+- `JUMLAH_KATA_FRASA` = **8** (keputusan Beye 25 Jul 2026, bukan lagi
+  provisional). 8 × 11 bit = 88 bit.
+- **BELUM DIUJI ujung-ke-ujung** karena tabel Supabase belum dibuat. Begitu
+  Beye menjalankan `supabase/skema-tahap2.sql`, uji dua tab browser.
 
 #### ✅ RISET KRIPTO SELESAI — TERVERIFIKASI 25 Juli 2026
 

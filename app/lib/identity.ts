@@ -15,8 +15,11 @@ import { wordlist } from "@scure/bip39/wordlists/english.js";
 
 const STORAGE_KEY = "mlschat.identity.v0";
 
-// PROVISIONAL — jumlah kata frasa. Menunggu verifikasi kekuatan sebelum final.
-export const JUMLAH_KATA_FRASA = 6;
+// Jumlah kata frasa — DIPUTUSKAN BEYE 25 Juli 2026 setelah hitungan diverifikasi.
+// Daftar kata BIP39 berisi 2048 kata = 11 bit per kata, jadi 8 kata = 88 bit.
+// Alasan naik dari 6 (66 bit): peti tersimpan di server, jadi bisa digempur
+// luring selamanya, sementara ongkos menggempur selalu turun tiap tahun.
+export const JUMLAH_KATA_FRASA = 8;
 
 export type Identitas = {
   nickname: string;

@@ -108,10 +108,11 @@ export default function EncryptExplainer() {
       </div>
 
       <p className="ex-caption">
-        Begitulah rancangannya: isi pesanmu dikunci di HP-mu sendiri, melintas di
-        server sebagai sandi acak, dan hanya terbuka kembali di HP lawan
-        bicaramu. Bagian penguncian ini <strong>masih kami bangun</strong> —
-        gambar di atas menunjukkan tujuannya, bukan keadaan hari ini.
+        Begitulah cara kerjanya: isi pesanmu dikunci di HP-mu sendiri, melintas
+        di server sebagai sandi acak, dan hanya terbuka kembali di HP lawan
+        bicaramu. Untuk <strong>obrolan berdua ini sudah berjalan</strong> — dan
+        di dalam ruang obrolan ada tombol untuk memeriksa sendiri apa yang
+        tersimpan di server. Untuk <strong>grup, belum</strong>.
       </p>
     </figure>
   );
