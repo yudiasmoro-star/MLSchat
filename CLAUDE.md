@@ -189,6 +189,17 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
     PROVISIONAL. Dep: `@scure/bip39` (dipakai HANYA wordlist-nya, aman).
   - `app/status/page.tsx` = halaman cek 3 pilar Tahap 0 (dipindah ke /status).
   - `app/globals.css`, `app/layout.tsx`.
+  - **Desain "tenang-berkelas" SUDAH terpasang (24 Jul 2026, arah dipilih Beye):**
+    tipografi serif Fraunces (judul) + Inter (teks) via `next/font/google`;
+    palet ink hangat + aksen kuningan (#c2a15e); halaman sambutan = hero
+    penjelas "ini apa" + pembeda + CTA + footer jujur. `app/components/
+    EncryptExplainer.tsx` = animasi PENJELAS (pesan→sandi acak di server→utuh
+    di HP teman; menurun di HP, mendatar di layar lebar, hormati kurangi-gerak).
+    Halaman /status masih pakai gaya lama (belum diselaraskan). Copy privasi
+    ditulis JUJUR ("dirancang agar", footer "enkripsi inti sedang dibangun") —
+    sesuai prinsip [[design-nilai-beye]]: tunjukkan bukti, jangan janji.
+    CATATAN uji: klik-sintetis panel browser kadang tak mendarat; pakai
+    javascript_tool .click() untuk verifikasi UI (aplikasinya sendiri normal).
   - **Tertunda di Tahap 1:** frasa→kunci (KDF), enkripsi peti, kirim peti ke
     Supabase, pemulihan di perangkat lain (tombol "sudah punya identitas" masih
     disabled). Semua menunggu verifikasi kripto.
