@@ -250,6 +250,12 @@ Yang BERHASIL diverifikasi tanpa internet (uji langsung di browser, 25 Jul):
 tersedia** di WebCrypto browser Chromium yang dipakai Beye.
 **BELUM diuji di Safari/iPhone** — jangan diklaim aman untuk iPhone.
 
+**KEPUTUSAN BEYE (25 Jul 2026): TUNGGU riset jalan dulu.** Ditawari tiga
+pilihan (tunggu / pasang-dengan-tanda-belum-terverifikasi / pasang-anggap-final),
+Beye memilih **menunggu**. Jadi: **JANGAN menulis kode penguncian pesan sampai
+WebSearch/WebFetch pulih dan parameternya dicek ke sumber resmi.** Langkah
+pertama di sesi berikutnya: coba WebSearch. Kalau hidup, riset dulu, baru koding.
+
 Usulan susunan penguncian (BELUM DIVERIFIKASI, jangan dikodekan sebelum
 riset jalan): X25519 (kunci ephemeral tiap pesan) → HKDF-SHA256 → AES-256-GCM.
 Ini pola HPKE (RFC 9180) yang juga jadi dasar MLS, jadi selaras dengan Tahap 4.
