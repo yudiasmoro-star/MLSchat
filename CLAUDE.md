@@ -169,7 +169,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 | Tahap | Isi | Status |
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
-| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | **BERIKUTNYA** |
+| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — tampilan selesai, kripto peti tertunda |
 | 2 | Chat 1-1 E2E — **tahap paling menentukan** | Belum |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
@@ -178,8 +178,20 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 
 ### Kondisi teknis nyata (per 24 Juli 2026)
 
-- **Aplikasi:** Next.js 15 (App Router, TypeScript), React 19. Struktur:
-  `app/layout.tsx`, `app/page.tsx`, `app/globals.css`. Node v22, npm, pnpm ada.
+- **Aplikasi:** Next.js 15 (App Router, TypeScript), React 19. Node v22.
+  - `app/page.tsx` = alur daftar Tahap 1 (client component, state machine:
+    welcome→naming→showphrase→home). Persistensi `localStorage`
+    (`mlschat.identity.v0`) — tutup-buka tetap dikenali. TERVERIFIKASI di
+    lokal & produksi 24 Jul 2026.
+  - `app/lib/identity.ts` = buatFrasa() (BIP39 wordlist via @scure/bip39, pilih
+    acak pakai crypto.getRandomValues + rejection sampling), buatSeedIdentitas()
+    (32 byte acak), simpan/ambil/hapus identitas. `JUMLAH_KATA_FRASA=6`
+    PROVISIONAL. Dep: `@scure/bip39` (dipakai HANYA wordlist-nya, aman).
+  - `app/status/page.tsx` = halaman cek 3 pilar Tahap 0 (dipindah ke /status).
+  - `app/globals.css`, `app/layout.tsx`.
+  - **Tertunda di Tahap 1:** frasa→kunci (KDF), enkripsi peti, kirim peti ke
+    Supabase, pemulihan di perangkat lain (tombol "sudah punya identitas" masih
+    disabled). Semua menunggu verifikasi kripto.
 - **Repo GitHub:** `yudiasmoro-star/MLSchat` (private), branch `main`, sudah
   beberapa commit. Remote: `https://yudiasmoro-star@github.com/yudiasmoro-star/MLSchat.git`.
 - **Live di internet:** **https://mlschat.vercel.app** — halaman fondasi
