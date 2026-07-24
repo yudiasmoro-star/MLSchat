@@ -1,78 +1,202 @@
-// Halaman fondasi MLSchat (Tahap 0).
-// Menampilkan status ketiga pilar: Kode, Hosting, dan Database.
-// Ini "server component": dijalankan di server Vercel, bukan di HP pengguna —
-// jadi aman mengecek Supabase tanpa membocorkan apa pun ke sisi web.
+"use client";
 
-export const dynamic = "force-dynamic"; // selalu cek ulang setiap dibuka
+// Halaman utama MLSchat — alur "daftar tanpa nomor HP" (Tahap 1, bagian tampilan).
+// Kripto pengunci frasa & pengiriman peti ke server DITUNDA sampai riset selesai.
 
-async function cekSupabase(): Promise<{ ok: boolean; detail: string }> {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+import { useEffect, useMemo, useState } from "react";
+import {
+  ambilIdentitas,
+  buatFrasa,
+  buatSeedIdentitas,
+  hapusIdentitas,
+  simpanIdentitas,
+  type Identitas,
+  JUMLAH_KATA_FRASA,
+} from "./lib/identity";
 
-  if (!url || !key) {
-    const hilang = [!url && "SUPABASE_URL", !key && "SUPABASE_PUBLISHABLE_KEY"]
-      .filter(Boolean)
-      .join(" & ");
-    return { ok: false, detail: `Belum terbaca di hosting: ${hilang}` };
-  }
+type Layar = "loading" | "welcome" | "naming" | "showphrase" | "home";
 
-  try {
-    const res = await fetch(`${url}/auth/v1/health`, {
-      headers: { apikey: key },
-      cache: "no-store",
-    });
-    if (res.ok) {
-      return { ok: true, detail: "Tersambung — server database menyahut" };
+export default function Home() {
+  const [layar, setLayar] = useState<Layar>("loading");
+  const [identitas, setIdentitas] = useState<Identitas | null>(null);
+  const [nickname, setNickname] = useState("");
+  const [tersimpan, setTersimpan] = useState(false);
+
+  // Frasa dibuat sekali saja saat masuk layar showphrase.
+  const [frasa, setFrasa] = useState("");
+
+  useEffect(() => {
+    const ada = ambilIdentitas();
+    if (ada) {
+      setIdentitas(ada);
+      setLayar("home");
+    } else {
+      setLayar("welcome");
     }
-    return { ok: false, detail: `Server menjawab dengan kode ${res.status}` };
-  } catch {
-    return { ok: false, detail: "Tidak bisa menjangkau server database" };
-  }
-}
+  }, []);
 
-export default async function Home() {
-  const supa = await cekSupabase();
+  function mulaiDaftar() {
+    setNickname("");
+    setLayar("naming");
+  }
+
+  function lanjutKeFrasa() {
+    if (nickname.trim().length < 1) return;
+    setFrasa(buatFrasa());
+    setTersimpan(false);
+    setLayar("showphrase");
+  }
+
+  function selesaikanDaftar() {
+    const id: Identitas = {
+      nickname: nickname.trim(),
+      seedHex: buatSeedIdentitas(),
+      dibuatPada: new Date().toISOString(),
+    };
+    simpanIdentitas(id);
+    setIdentitas(id);
+    setLayar("home");
+  }
+
+  function keluar() {
+    hapusIdentitas();
+    setIdentitas(null);
+    setNickname("");
+    setFrasa("");
+    setLayar("welcome");
+  }
 
   return (
     <main className="card">
       <div className="logo">
         MLS<span>chat</span>
       </div>
-      <p className="tagline">
-        Fondasi sudah berdiri. Ini bukti bahwa kode, hosting, dan database sudah
-        tersambung dan bekerja.
-      </p>
 
-      <div className="status">
-        <div className="row">
-          <span className="dot ok" />
-          <div>
-            <div className="label">Kode (GitHub)</div>
-            <div className="sub">Halaman ini berasal dari repo MLSchat</div>
+      {layar === "loading" && <p className="tagline">Memuat…</p>}
+
+      {layar === "welcome" && (
+        <>
+          <p className="tagline">
+            Obrolan terenkripsi tanpa nomor HP. Identitasmu milikmu sendiri.
+          </p>
+          <div className="actions">
+            <button className="btn primary" onClick={mulaiDaftar}>
+              Buat identitas baru
+            </button>
+            <button className="btn ghost" disabled title="Menyusul">
+              Saya sudah punya identitas
+            </button>
           </div>
-        </div>
+          <p className="foot">
+            Pemulihan di perangkat lain menyusul setelah bagian keamanan
+            terpasang.
+          </p>
+        </>
+      )}
 
-        <div className="row">
-          <span className="dot ok" />
-          <div>
-            <div className="label">Hosting (Vercel)</div>
-            <div className="sub">Halaman ini sedang kamu buka dari internet</div>
+      {layar === "naming" && (
+        <>
+          <p className="tagline">Mau dipanggil apa? Cukup nama panggilan.</p>
+          <input
+            className="input"
+            placeholder="Nama panggilan"
+            value={nickname}
+            maxLength={30}
+            autoFocus
+            onChange={(e) => setNickname(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && lanjutKeFrasa()}
+          />
+          <p className="hint">
+            Tidak ada kolom nomor HP maupun email. Itu memang disengaja.
+          </p>
+          <div className="actions">
+            <button
+              className="btn primary"
+              onClick={lanjutKeFrasa}
+              disabled={nickname.trim().length < 1}
+            >
+              Lanjut
+            </button>
+            <button className="btn ghost" onClick={() => setLayar("welcome")}>
+              Kembali
+            </button>
           </div>
-        </div>
+        </>
+      )}
 
-        <div className="row">
-          <span className={`dot ${supa.ok ? "ok" : "pending"}`} />
-          <div>
-            <div className="label">Database (Supabase)</div>
-            <div className="sub">{supa.detail}</div>
+      {layar === "showphrase" && (
+        <>
+          <p className="tagline">
+            Ini <b>frasa pemulihan</b>-mu ({JUMLAH_KATA_FRASA} kata). Simpan
+            baik-baik — ini satu-satunya jalan kembali kalau ganti perangkat.
+          </p>
+          <div className="phrase">
+            {frasa.split("-").map((k, i) => (
+              <span className="word" key={i}>
+                <span className="num">{i + 1}</span>
+                {k}
+              </span>
+            ))}
           </div>
-        </div>
-      </div>
+          <p className="hint warn">
+            Jangan pernah membagikan frasa ini. Siapa pun yang tahu bisa membuka
+            akunmu.
+          </p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={tersimpan}
+              onChange={(e) => setTersimpan(e.target.checked)}
+            />
+            Saya sudah menyimpan frasa ini di tempat aman
+          </label>
+          <div className="actions">
+            <button
+              className="btn primary"
+              onClick={selesaikanDaftar}
+              disabled={!tersimpan}
+            >
+              Selesai — masuk
+            </button>
+          </div>
+        </>
+      )}
 
-      <p className="foot">
-        Tahap 0 — fondasi.<br />
-        Berikutnya: daftar tanpa nomor HP.
-      </p>
+      {layar === "home" && identitas && (
+        <>
+          <p className="tagline">
+            Halo, <b>{identitas.nickname}</b> 👋 Identitasmu sudah dibuat dan
+            tersimpan di perangkat ini.
+          </p>
+          <div className="status">
+            <div className="row">
+              <span className="dot ok" />
+              <div>
+                <div className="label">Terdaftar tanpa nomor HP</div>
+                <div className="sub">
+                  Tutup lalu buka lagi halaman ini — kamu tetap dikenali.
+                </div>
+              </div>
+            </div>
+            <div className="row">
+              <span className="dot pending" />
+              <div>
+                <div className="label">Daftar obrolan</div>
+                <div className="sub">Masih kosong. Undang teman menyusul.</div>
+              </div>
+            </div>
+          </div>
+          <p className="foot">
+            Tahap 1 — daftar tanpa nomor HP.<br />
+            Berikutnya: mengunci identitas dengan frasa, lalu chat.
+          </p>
+          <div className="actions">
+            <button className="btn ghost small" onClick={keluar}>
+              Keluar &amp; hapus dari perangkat ini
+            </button>
+          </div>
+        </>
+      )}
     </main>
   );
 }
