@@ -189,15 +189,29 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
     PROVISIONAL. Dep: `@scure/bip39` (dipakai HANYA wordlist-nya, aman).
   - `app/status/page.tsx` = halaman cek 3 pilar Tahap 0 (dipindah ke /status).
   - `app/globals.css`, `app/layout.tsx`.
-  - **Desain "tenang-berkelas" SUDAH terpasang (24 Jul 2026, arah dipilih Beye):**
-    tipografi serif Fraunces (judul) + Inter (teks) via `next/font/google`;
-    palet ink hangat + aksen kuningan (#c2a15e); halaman sambutan = hero
-    penjelas "ini apa" + pembeda + CTA + footer jujur. `app/components/
-    EncryptExplainer.tsx` = animasi PENJELAS (pesan→sandi acak di server→utuh
-    di HP teman; menurun di HP, mendatar di layar lebar, hormati kurangi-gerak).
-    Halaman /status masih pakai gaya lama (belum diselaraskan). Copy privasi
-    ditulis JUJUR ("dirancang agar", footer "enkripsi inti sedang dibangun") —
-    sesuai prinsip [[design-nilai-beye]]: tunjukkan bukti, jangan janji.
+  - **Desain "ruang tamu" TERPASANG (25 Jul 2026) — menggantikan percobaan
+    "Liquid Glass 2026" yang tidak pernah di-commit.** Permintaan Beye:
+    *"jangan yang menakutkan"*. Arah rasa: **tenang, jujur, hangat**.
+    - Latar **kertas hangat** `#f7f3ec` (terang) / tinta hangat `#17140f`
+      (gelap, ikut setelan HP lewat `prefers-color-scheme`). Bukan hitam
+      kebiruan — hitam pekat terasa seperti bunker.
+    - Aksen **amber** (`#a9761f` terang / `#d9af69` gelap) = cahaya lilin,
+      bukan emas fintech. Hijau/merah HANYA untuk status nyata.
+    - Tombol utama = tinta padat, bukan emas menyala.
+    - DILARANG kembali: efek kaca (`backdrop-filter`), glow, bayangan
+      berlapis, gambar 3D melayang, badge berkedip, gradient text.
+    - Tipografi tetap Fraunces (judul saja) + Inter (teks).
+    - `app/components/EncryptExplainer.tsx` = SATU-SATUNYA animasi, sudah
+      disederhanakan: satu pesan tetap, sandi bergeser tiap 1,5 detik, teks
+      bisa diganti lewat satu tombol kecil. Hormati kurangi-gerak.
+    - Halaman /status sudah diselaraskan (kelas `.pillars`).
+  - **ATURAN KEJUJURAN TAMPILAN (dikunci 25 Jul 2026).** Selama enkripsi belum
+    dibangun, halaman TIDAK BOLEH memuat: badge "Enkripsi Aktif"/"E2E"/
+    "MLS (RFC 9420)", chat simulasi yang berlagak terenkripsi, atau undangan
+    QR/link palsu. Semuanya sudah dihapus. Halaman rumah kini menampilkan
+    dua daftar terbuka: "yang sudah bisa dipakai" vs "belum jadi". Seed
+    identitas disembunyikan di balik tombol "Tampilkan". Sesuai prinsip
+    [[design-nilai-beye]]: tunjukkan bukti, jangan janji.
     CATATAN uji: klik-sintetis panel browser kadang tak mendarat; pakai
     javascript_tool .click() untuk verifikasi UI (aplikasinya sendiri normal).
   - **Tertunda di Tahap 1:** frasa→kunci (KDF), enkripsi peti, kirim peti ke

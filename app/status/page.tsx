@@ -1,5 +1,6 @@
-// Halaman cek fondasi (Tahap 0). Dipindah ke /status.
-// Menampilkan status ketiga pilar: Kode, Hosting, dan Database.
+// Halaman cek fondasi (Tahap 0), di alamat /status.
+// Menampilkan keadaan tiga pilar: Kode, Hosting, dan Database.
+// Gaya mengikuti halaman utama supaya terasa satu aplikasi.
 
 export const dynamic = "force-dynamic";
 
@@ -32,39 +33,57 @@ export default async function StatusPage() {
   const supa = await cekSupabase();
 
   return (
-    <main className="card">
-      <div className="logo">
-        MLS<span>chat</span>
-      </div>
-      <p className="tagline">Status fondasi — Kode, Hosting, Database.</p>
-
-      <div className="status">
-        <div className="row">
-          <span className="dot ok" />
-          <div>
-            <div className="label">Kode (GitHub)</div>
-            <div className="sub">Halaman ini berasal dari repo MLSchat</div>
+    <div className="wrap">
+      <main className="card">
+        <header className="topbar" style={{ marginBottom: "22px" }}>
+          <div className="wordmark small">
+            MLS<span>chat</span>
           </div>
-        </div>
+          <span className="chip quiet">pemeriksaan fondasi</span>
+        </header>
 
-        <div className="row">
-          <span className="dot ok" />
-          <div>
-            <div className="label">Hosting (Vercel)</div>
-            <div className="sub">Halaman ini sedang kamu buka dari internet</div>
-          </div>
-        </div>
+        <h2 className="card-title">Tiga pilar</h2>
+        <p className="muted">
+          Halaman ini memeriksa langsung, saat kamu membukanya, apakah ketiga
+          bagian dasar MLSchat masih tersambung.
+        </p>
 
-        <div className="row">
-          <span className={`dot ${supa.ok ? "ok" : "pending"}`} />
-          <div>
-            <div className="label">Database (Supabase)</div>
-            <div className="sub">{supa.detail}</div>
-          </div>
-        </div>
-      </div>
+        <ul className="pillars">
+          <li className="pillar ok">
+            <span className="pillar-dot" aria-hidden="true" />
+            <div>
+              <div className="pillar-name">Kode</div>
+              <div className="pillar-note">
+                Tersimpan di GitHub — <code>yudiasmoro-star/MLSchat</code>
+              </div>
+            </div>
+          </li>
 
-      <p className="foot">Halaman diagnosa. Aplikasi ada di halaman utama.</p>
-    </main>
+          <li className="pillar ok">
+            <span className="pillar-dot" aria-hidden="true" />
+            <div>
+              <div className="pillar-name">Hosting</div>
+              <div className="pillar-note">
+                Halaman ini terbuka, berarti Vercel sedang melayani
+              </div>
+            </div>
+          </li>
+
+          <li className={`pillar ${supa.ok ? "ok" : "bad"}`}>
+            <span className="pillar-dot" aria-hidden="true" />
+            <div>
+              <div className="pillar-name">Database</div>
+              <div className="pillar-note">{supa.detail}</div>
+            </div>
+          </li>
+        </ul>
+
+        <div className="actions">
+          <a href="/" className="btn ghost small link-quiet">
+            ← Kembali ke halaman utama
+          </a>
+        </div>
+      </main>
+    </div>
   );
 }

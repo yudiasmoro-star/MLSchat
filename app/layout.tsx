@@ -21,11 +21,15 @@ const body = Inter({
 export const metadata: Metadata = {
   title: "MLSchat — obrolan yang benar-benar milikmu",
   description:
-    "Ruang percakapan terenkripsi untuk teman dekat dan komunitas kecil. Daftar tanpa nomor HP.",
+    "Ruang ngobrol untuk lingkaran kecilmu. Daftar cukup dengan nama panggilan — tanpa nomor HP, tanpa email. Masih dibangun.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e0f0d",
+  // Warna bilah atas HP ikut terang/gelapnya perangkat — kertas hangat / tinta hangat.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f3ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#17140f" },
+  ],
   width: "device-width",
   initialScale: 1,
 };

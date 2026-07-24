@@ -1,25 +1,32 @@
 "use client";
 
-// Animasi PENJELAS (bukan hiasan): memperlihatkan prinsip kerja MLSchat.
-// Pesan yang sama tampil utuh di HP kamu & HP teman, tapi di server hanya
-// terlihat sebagai sandi acak. Satu-satunya gerak: sandi di server yang
-// bergeser pelan — tenang, tidak norak. Menghormati "kurangi gerak".
+// Animasi PENJELAS (bukan hiasan): memperlihatkan RANCANGAN kerja MLSchat.
+// Pesan dikunci di HP kamu -> lewat server sebagai sandi acak -> utuh lagi di HP teman.
+//
+// JUJUR: ini gambaran rancangan, bukan enkripsi yang sedang berjalan.
+// Kalimat penutup di bawah menyebutkan itu apa adanya.
+//
+// Sederhana dengan sengaja: satu pesan tetap, satu gerakan (sandi bergeser).
+// Kalau ingin, pengguna boleh mengganti teksnya — tersembunyi di satu tombol kecil.
 
 import { useEffect, useState } from "react";
 
-const PESAN = "Hai, apa kabar?";
-const GLYPH = "◍⋔✦∿⌁▚§∆◇⟡⌘✕⋈▨⬡#";
+const PESAN_AWAL = "Ketemuan kopi jam 4 sore?";
 
-function acak(panjang: number): string {
-  let s = "";
-  for (let i = 0; i < panjang; i++) {
-    s += GLYPH[Math.floor(Math.random() * GLYPH.length)];
+const GLYPHS = "◍⋔✦∿⌁▚§∆◇⟡⌘✕⋈▨⬡0189AF";
+
+function buatSandiAcak(panjang: number): string {
+  let res = "";
+  for (let i = 0; i < Math.max(panjang, 14); i++) {
+    res += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
   }
-  return s;
+  return res;
 }
 
 export default function EncryptExplainer() {
-  const [sandi, setSandi] = useState(() => acak(PESAN.length));
+  const [pesan, setPesan] = useState(PESAN_AWAL);
+  const [sandi, setSandi] = useState(() => buatSandiAcak(PESAN_AWAL.length));
+  const [bolehUbah, setBolehUbah] = useState(false);
 
   useEffect(() => {
     const kurangiGerak = window.matchMedia(
@@ -27,16 +34,50 @@ export default function EncryptExplainer() {
     ).matches;
     if (kurangiGerak) return;
 
-    const t = setInterval(() => setSandi(acak(PESAN.length)), 1500);
-    return () => clearInterval(t);
-  }, []);
+    const timer = setInterval(() => {
+      setSandi(buatSandiAcak(pesan.length));
+    }, 1500);
+
+    return () => clearInterval(timer);
+  }, [pesan]);
 
   return (
-    <figure className="explainer" aria-label="Cara kerja enkripsi MLSchat">
+    <figure className="explainer" aria-label="Gambaran cara kerja MLSchat">
+      <div className="explainer-top">
+        <figcaption className="explainer-title">
+          Begini rancangan kerjanya
+        </figcaption>
+        <button
+          type="button"
+          className="explainer-edit"
+          onClick={() => setBolehUbah((v) => !v)}
+        >
+          {bolehUbah ? "selesai" : "coba pakai kalimatmu sendiri"}
+        </button>
+      </div>
+
+      {bolehUbah && (
+        <input
+          type="text"
+          className="explainer-input"
+          value={pesan}
+          maxLength={45}
+          autoFocus
+          aria-label="Kalimat percobaan"
+          onChange={(e) => {
+            setPesan(e.target.value);
+            setSandi(buatSandiAcak(e.target.value.length));
+          }}
+        />
+      )}
+
       <div className="ex-track">
         <div className="ex-node">
-          <div className="ex-bubble open">{PESAN}</div>
-          <span className="ex-label">HP kamu</span>
+          <div className="ex-bubble">{pesan || "…"}</div>
+          <span className="ex-label">
+            HP kamu
+            <em>pesan asli</em>
+          </span>
         </div>
 
         <div className="ex-wire" aria-hidden="true">
@@ -47,9 +88,8 @@ export default function EncryptExplainer() {
           <div className="ex-bubble locked">
             <span className="ex-cipher">{sandi}</span>
           </div>
-          <span className="ex-label dim">
-            Server &amp; admin
-            <br />
+          <span className="ex-label">
+            Server kami
             <em>hanya sandi acak</em>
           </span>
         </div>
@@ -59,15 +99,20 @@ export default function EncryptExplainer() {
         </div>
 
         <div className="ex-node">
-          <div className="ex-bubble open">{PESAN}</div>
-          <span className="ex-label">HP teman</span>
+          <div className="ex-bubble">{pesan || "…"}</div>
+          <span className="ex-label">
+            HP temanmu
+            <em>terbaca lagi</em>
+          </span>
         </div>
       </div>
 
-      <figcaption className="ex-caption">
-        Isi pesan dikunci di HP-mu, melintas sebagai sandi acak, dan hanya
-        terbuka lagi di HP lawan bicaramu. Begitulah rancangannya.
-      </figcaption>
+      <p className="ex-caption">
+        Begitulah rancangannya: isi pesanmu dikunci di HP-mu sendiri, melintas di
+        server sebagai sandi acak, dan hanya terbuka kembali di HP lawan
+        bicaramu. Bagian penguncian ini <strong>masih kami bangun</strong> —
+        gambar di atas menunjukkan tujuannya, bukan keadaan hari ini.
+      </p>
     </figure>
   );
 }
