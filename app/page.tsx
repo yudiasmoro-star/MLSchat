@@ -10,7 +10,10 @@ async function cekSupabase(): Promise<{ ok: boolean; detail: string }> {
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !key) {
-    return { ok: false, detail: "Kunci Supabase belum dipasang di hosting" };
+    const hilang = [!url && "SUPABASE_URL", !key && "SUPABASE_PUBLISHABLE_KEY"]
+      .filter(Boolean)
+      .join(" & ");
+    return { ok: false, detail: `Belum terbaca di hosting: ${hilang}` };
   }
 
   try {
