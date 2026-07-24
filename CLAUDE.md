@@ -168,19 +168,36 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 
 | Tahap | Isi | Status |
 |---|---|---|
-| **0** | Fondasi: repo + Vercel + Supabase → web kosong bisa dibuka dari HP | **BERIKUTNYA** |
-| 1 | Daftar & masuk tanpa nomor HP + peti pemulihan | Belum |
+| **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
+| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | **BERIKUTNYA** |
 | 2 | Chat 1-1 E2E — **tahap paling menentukan** | Belum |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
 | 5 | Foto, berkas, status terkirim/dibaca/mengetik | Belum |
 | 6 | Pemasangan di layar HP (PWA) + poles tampilan | Belum |
 
-**Yang sedang tertunda menunggu Beye:**
-1. Menjalankan `gh auth login` untuk akun `yudiasmoro-star`
-   (per 24 Juli 2026 gh masih aktif di akun `BeyeDev`).
-2. Membuat akun Vercel & Supabase (bisa "Sign in with GitHub").
+### Kondisi teknis nyata (per 24 Juli 2026)
 
-Kondisi folder saat ini: sudah `git init` (branch `main`), berisi `README.md`,
-`.gitignore`, `RANCANGAN-FINAL-V1.md`, dan berkas ini. **Belum ada commit.**
-Repo GitHub **belum dibuat**.
+- **Aplikasi:** Next.js 15 (App Router, TypeScript), React 19. Struktur:
+  `app/layout.tsx`, `app/page.tsx`, `app/globals.css`. Node v22, npm, pnpm ada.
+- **Repo GitHub:** `yudiasmoro-star/MLSchat` (private), branch `main`, sudah
+  beberapa commit. Remote: `https://yudiasmoro-star@github.com/yudiasmoro-star/MLSchat.git`.
+- **Live di internet:** **https://mlschat.vercel.app** — halaman fondasi
+  menampilkan 3 pilar SEMUA HIJAU (Kode/Hosting/Database), terverifikasi di
+  produksi. Proyek Vercel: `yudiasmoro-2840s-projects/mlschat`, auto-deploy tiap
+  push ke `main`.
+- **Env vars di Vercel (sudah dipasang):** `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY` (yang aman/publik). Cek koneksi Supabase pakai
+  endpoint `/auth/v1/health`.
+- **Env lokal:** `.env` (diblokir git) berisi juga `SUPABASE_SECRET_KEY` &
+  `SUPABASE_DB_PASSWORD`.
+
+### ⚠️ UTANG yang harus dibereskan
+
+1. **ROTATE kunci induk Supabase** (`SUPABASE_SECRET_KEY` + DB password) —
+   keduanya sempat lewat chat 24 Juli 2026. Ganti di dashboard Supabase sebelum
+   go-live, lalu perbarui `.env` lokal. Belum dilakukan.
+2. **Verifikasi parameter kripto pengunci frasa** sebelum mulai Tahap 1
+   (WebSearch/WebFetch error sepanjang sesi 24 Juli 2026 — belum bisa riset).
+   Lihat [[wajib-riset-sebelum-koding]]. JANGAN menulis kode kripto Tahap 1
+   sebelum ini beres.
