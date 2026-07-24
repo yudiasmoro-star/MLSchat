@@ -8,10 +8,12 @@
 // Yang sudah jadi disebut sudah jadi; yang belum, disebut belum.
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import EncryptExplainer from "./components/EncryptExplainer";
 import {
   ambilIdentitas,
   buatFrasa,
+  buatKodePublik,
   buatSeedIdentitas,
   hapusIdentitas,
   simpanIdentitas,
@@ -59,6 +61,7 @@ export default function Home() {
     const id: Identitas = {
       nickname: nickname.trim(),
       seedHex: buatSeedIdentitas(),
+      kodePublik: buatKodePublik(),
       dibuatPada: new Date().toISOString(),
     };
     simpanIdentitas(id);
@@ -360,6 +363,11 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
               </button>
             </div>
 
+            <div className="kode-box">
+              <span className="kode-label">Kodemu</span>
+              <span className="kode-nilai">{identitas.kodePublik}</span>
+            </div>
+
             <div>
               <p className="section-label">Yang sudah bisa dipakai</p>
               <ul className="progress-list">
@@ -381,6 +389,21 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
             </div>
 
             <div>
+              <p className="section-label">Sedang diuji</p>
+              <p className="muted" style={{ fontSize: "14px" }}>
+                Pipa pesannya baru terpasang: pesan sudah bisa berpindah antar
+                perangkat secara langsung. Tapi{" "}
+                <strong>isinya belum dikunci</strong> — jadi ini masih uji coba,
+                bukan tempat mengobrol sungguhan.
+              </p>
+              <div className="actions" style={{ marginTop: "12px" }}>
+                <Link href="/chat" className="btn ghost small">
+                  Coba kirim pesan (uji coba)
+                </Link>
+              </div>
+            </div>
+
+            <div>
               <p className="section-label">Belum jadi — sedang dikerjakan</p>
               <ul className="progress-list">
                 <li className="wip">
@@ -395,11 +418,16 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                     </span>
                   </span>
                 </li>
-                <li className="later">
+                <li className="wip">
                   <span className="mark" aria-hidden="true">
                     ○
                   </span>
-                  <span>Obrolan berdua yang terkunci</span>
+                  <span>
+                    Penguncian pesan
+                    <span className="when">
+                      pipanya sudah jalan; isinya yang belum dikunci
+                    </span>
+                  </span>
                 </li>
                 <li className="later">
                   <span className="mark" aria-hidden="true">

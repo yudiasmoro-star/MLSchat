@@ -20,9 +20,15 @@ export const JUMLAH_KATA_FRASA = 6;
 
 export type Identitas = {
   nickname: string;
-  seedHex: string; // identitas acak (32 byte), disandikan heksadesimal
+  seedHex: string; // identitas acak (32 byte), disandikan heksadesimal — RAHASIA
+  kodePublik: string; // pengenal yang BOLEH dibagikan, supaya teman bisa menyapa
   dibuatPada: string; // ISO timestamp
 };
+
+// Huruf & angka yang tidak mudah tertukar saat dibacakan atau disalin
+// (tanpa 0/O dan 1/I/L) — kode ini kadang perlu diketik ulang oleh teman.
+const ABJAD_KODE = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const PANJANG_KODE = 8;
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes)
@@ -59,6 +65,19 @@ export function buatSeedIdentitas(): string {
   return bytesToHex(bytes);
 }
 
+/**
+ * Kode publik: pengenal singkat yang boleh dibagikan ke teman.
+ * Sengaja TIDAK diambil dari seedHex — seed itu rahasia dan tidak boleh
+ * bocor sepotong pun. Kode ini diacak sendiri.
+ */
+export function buatKodePublik(): string {
+  let kode = "";
+  for (let i = 0; i < PANJANG_KODE; i++) {
+    kode += ABJAD_KODE[randomIndex(ABJAD_KODE.length)];
+  }
+  return kode;
+}
+
 export function simpanIdentitas(id: Identitas): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(id));
 }
@@ -66,7 +85,16 @@ export function simpanIdentitas(id: Identitas): void {
 export function ambilIdentitas(): Identitas | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Identitas) : null;
+    if (!raw) return null;
+    const id = JSON.parse(raw) as Identitas;
+
+    // Identitas yang dibuat sebelum Tahap 2 belum punya kode publik.
+    // Dibuatkan sekarang supaya pemakai lama tidak perlu daftar ulang.
+    if (!id.kodePublik) {
+      id.kodePublik = buatKodePublik();
+      simpanIdentitas(id);
+    }
+    return id;
   } catch {
     return null;
   }

@@ -170,7 +170,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
 | **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — tampilan selesai, kripto peti tertunda |
-| 2 | Chat 1-1 E2E — **tahap paling menentukan** | Belum |
+| 2 | Chat 1-1 E2E — **tahap paling menentukan** | 🔨 **SEDANG** — pipa pesan siap, penguncian belum |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
 | 5 | Foto, berkas, status terkirim/dibaca/mengetik | Belum |
@@ -217,6 +217,45 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
   - **Tertunda di Tahap 1:** frasa→kunci (KDF), enkripsi peti, kirim peti ke
     Supabase, pemulihan di perangkat lain (tombol "sudah punya identitas" masih
     disabled). Semua menunggu verifikasi kripto.
+
+#### Tahap 2 — bagian A (pipa pesan) SELESAI DIKODE, 25 Jul 2026
+
+- `supabase/skema-tahap2.sql` = tabel `profil` + `pesan` + RLS longgar
+  (uji coba) + realtime. **BELUM dijalankan di Supabase** — Beye harus
+  menempelnya sekali di SQL Editor. `psql` tidak terpasang di komputer Beye.
+- `app/api/konfigurasi/route.ts` = menyerahkan SUPABASE_URL + PUBLISHABLE_KEY
+  ke browser, supaya tidak perlu menambah env var `NEXT_PUBLIC_*` di Vercel.
+  Kunci rahasia tidak pernah ikut.
+- `app/lib/supabase.ts` = klien browser + `ruangBerdua()` (dua kode diurutkan
+  lalu digabung "~", jadi kedua pihak selalu sampai di ruang yang sama).
+- `app/chat/page.tsx` = layar uji coba: tukar kode → kirim pesan → realtime
+  `postgres_changes` INSERT. Ada panel "lihat apa yang tersimpan di server"
+  yang memperlihatkan teks masih terbaca — bahan pembanding kuat saat
+  penguncian nanti dipasang.
+- `identity.ts` + `kodePublik` (8 karakter, abjad tanpa 0/O/1/I/L). Sengaja
+  **diacak sendiri, BUKAN potongan seedHex** — seed itu rahasia. Identitas
+  lama otomatis dibuatkan kode saat dibuka (migrasi di `ambilIdentitas`).
+- Terverifikasi di lokal: /api/konfigurasi `siap:true`; Supabase menyahut
+  `PGRST205 table not found` (artinya URL+kunci benar, tinggal tabelnya);
+  pesan galat sudah diterjemahkan ke bahasa awam.
+
+#### ⚠️ Riset kripto MASIH BUNTU (25 Jul 2026)
+
+WebSearch & WebFetch **error lagi** sepanjang sesi 25 Juli (galat akses model
+`cc/claude-haiku-4-5`). Jadi parameter kripto **tetap belum terverifikasi** —
+sama seperti 24 Juli.
+
+Yang BERHASIL diverifikasi tanpa internet (uji langsung di browser, 25 Jul):
+`X25519`, `Ed25519`, `ECDH P-256`, `AES-GCM`, `HKDF`, `PBKDF2` **semuanya
+tersedia** di WebCrypto browser Chromium yang dipakai Beye.
+**BELUM diuji di Safari/iPhone** — jangan diklaim aman untuk iPhone.
+
+Usulan susunan penguncian (BELUM DIVERIFIKASI, jangan dikodekan sebelum
+riset jalan): X25519 (kunci ephemeral tiap pesan) → HKDF-SHA256 → AES-256-GCM.
+Ini pola HPKE (RFC 9180) yang juga jadi dasar MLS, jadi selaras dengan Tahap 4.
+Kelemahan yang HARUS diberitahukan ke Beye kalau ini dipakai: tidak ada
+"double ratchet" seperti Signal → tidak ada pemulihan otomatis kalau kunci
+identitas bocor.
 - **Repo GitHub:** `yudiasmoro-star/MLSchat` (private), branch `main`, sudah
   beberapa commit. Remote: `https://yudiasmoro-star@github.com/yudiasmoro-star/MLSchat.git`.
 - **Live di internet:** **https://mlschat.vercel.app** — halaman fondasi

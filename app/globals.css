@@ -815,6 +815,137 @@ body {
   font-weight: 400;
 }
 
+/* ---------- Layar obrolan (uji coba Tahap 2) ---------- */
+
+.kode-box {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  flex-wrap: wrap;
+}
+
+.kode-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.kode-nilai {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+  margin-right: auto;
+}
+
+.ruang-bar {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.ruang-nama {
+  font-size: 15px;
+}
+
+.ruang-nama strong {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.06em;
+}
+
+.ruang-status {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+
+.pesan-kotak {
+  margin-top: 16px;
+  min-height: 240px;
+  max-height: 46vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+}
+
+.pesan-kosong {
+  color: var(--ink-faint);
+  font-size: 14px;
+  text-align: center;
+  margin: auto 0;
+}
+
+.gelembung {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: var(--r);
+  font-size: 14.5px;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  word-break: break-word;
+}
+
+.gelembung.saya {
+  align-self: flex-end;
+  background: var(--ink);
+  color: var(--paper);
+  border-bottom-right-radius: 5px;
+}
+
+.gelembung.dia {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 5px;
+}
+
+.gelembung-jam {
+  font-size: 11px;
+  opacity: 0.6;
+  align-self: flex-end;
+}
+
+.kirim-bar {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+}
+
+.kirim-bar .input {
+  flex: 1;
+}
+
+.galat {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--clay);
+  background: var(--clay-wash);
+  border-radius: var(--r-sm);
+  padding: 10px 13px;
+}
+
+.mentah {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.mentah .reveal-box {
+  white-space: pre-wrap;
+}
+
 /* ---------- Halaman status (3 pilar) ---------- */
 
 .pillars {
