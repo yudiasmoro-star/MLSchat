@@ -5,7 +5,19 @@
 > ini dipindahkan atau disalin — termasuk ke komputer lain.
 > **Selalu perbarui berkas ini setiap ada keputusan baru.**
 
-Terakhir diperbarui: 24 Juli 2026
+Terakhir diperbarui: 25 Juli 2026
+
+> ## ⚡ BACA INI DULU — ringkasan 30 detik
+>
+> - **Tahap 2 (chat 1-1 terenkripsi) SUDAH SELESAI** dan terbukti ujung-ke-ujung
+>   di produksi, 25 Jul 2026. Ini tahap paling menentukan, dan sudah lewat.
+> - **Langkah berikutnya yang disepakati Beye: PETI PEMULIHAN** (sisa Tahap 1).
+>   Parameter kriptonya sudah terverifikasi — tinggal dikerjakan.
+> - **Riset kripto sudah selesai** (RFC 9180, RFC 9420, MDN, OWASP). Jangan
+>   diulang dari nol. Kalau WebSearch error, pakai `curl` — lihat bagian 5.
+> - **Jangan ungkit rotasi kunci Supabase** — Beye sudah menyatakan itu tidak
+>   perlu dikhawatirkan (25 Jul 2026).
+> - **Jangan pernah memasang klaim fitur yang belum jadi** di tampilan.
 
 ---
 
@@ -169,7 +181,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 | Tahap | Isi | Status |
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
-| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — tampilan selesai, kripto peti tertunda |
+| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — alur daftar jalan & frasa 8 kata; **peti pemulihan belum** ← KERJAKAN INI BERIKUTNYA |
 | 2 | Chat 1-1 E2E — **tahap paling menentukan** | ✅ **SELESAI** (25 Jul 2026) — terbukti ujung-ke-ujung |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
@@ -351,12 +363,25 @@ sadar demi bisa naik ke MLS di Tahap 4.
 - **Env lokal:** `.env` (diblokir git) berisi juga `SUPABASE_SECRET_KEY` &
   `SUPABASE_DB_PASSWORD`.
 
-### ⚠️ UTANG yang harus dibereskan
+### ⚠️ UTANG yang masih terbuka (per 25 Juli 2026)
 
-1. **ROTATE kunci induk Supabase** (`SUPABASE_SECRET_KEY` + DB password) —
-   keduanya sempat lewat chat 24 Juli 2026. Ganti di dashboard Supabase sebelum
-   go-live, lalu perbarui `.env` lokal. Belum dilakukan.
-2. **Verifikasi parameter kripto pengunci frasa** sebelum mulai Tahap 1
-   (WebSearch/WebFetch error sepanjang sesi 24 Juli 2026 — belum bisa riset).
+1. **Aturan akses database (RLS) masih SANGAT LONGGAR** — siapa pun yang tahu
+   alamat proyek bisa membaca & menulis baris. Isi pesan tetap tidak terbaca
+   (sudah terkunci), tapi orang bisa membanjiri tabel atau menghapus profil.
+   **Harus dikencangkan sebelum ada pengguna sungguhan.** Sengaja dibiarkan
+   longgar selama uji coba karena belum ada sistem "siapa kamu" di sisi server.
+2. **Peti pemulihan belum ada** — identitas masih hanya di `localStorage`.
+   Hapus data browser / ganti HP = identitas hilang, dan frasa 8 kata belum
+   bisa memanggilnya kembali. Ini pekerjaan berikutnya.
+3. Sisa pesan uji di database (ruang `TEMANUJI~Z6PSMKGC` dan
+   `KUUTKUE7~TEMANUJI`) — boleh dihapus kapan saja.
+
+### ✅ Utang yang sudah DITUTUP — jangan diungkit ulang
+
+- **Rotasi kunci induk Supabase:** Beye menyatakan 25 Juli 2026, *"ini anda
+  tidak perlu khawatir"*. Keputusannya. Jangan ditawarkan lagi kecuali Beye
+  sendiri yang membuka.
+- **Verifikasi parameter kripto:** SELESAI 25 Juli 2026 — lihat bagian
+  "RISET KRIPTO SELESAI" di atas. Jangan diulang dari nol.
    Lihat [[wajib-riset-sebelum-koding]]. JANGAN menulis kode kripto Tahap 1
    sebelum ini beres.
