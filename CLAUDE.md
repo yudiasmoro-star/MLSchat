@@ -132,8 +132,28 @@ Tiga lapis pengaman yang harus selalu terpasang:
    lokal, bukan `--global`).
 3. **Berkas ini** sebagai pengingat.
 
-Sebelum push pertama: **selalu cek** `gh auth status` dan `git config user.email`
-di folder ini. Kalau yang muncul `BeyeDev`, hentikan dan beri tahu Beye.
+### Perilaku yang SUDAH DIUJI (24 Juli 2026)
+
+Diuji dengan sengaja mengalihkan akun aktif gh ke `BeyeDev`, lalu mengakses repo
+ini. Hasil: **git menolak dan berhenti** (`could not read Password for
+'https://yudiasmoro-star@github.com'`) — TIDAK diam-diam memakai akun yang salah.
+
+Artinya: **gagal secara aman**. Tertukar akun tidak mungkin terjadi tanpa
+disadari; yang terjadi hanyalah akses ditolak.
+
+Konsekuensinya: sebelum bekerja di folder ini, akun aktif gh **harus** diarahkan
+ke akun proyek:
+
+```
+gh auth switch --user yudiasmoro-star
+```
+
+Kalau nanti bolak-balik ganti akun terasa merepotkan, opsi berikutnya adalah
+kunci SSH terpisah per akun (alias host di `~/.ssh/config`) — tanpa perlu ganti
+akun sama sekali. Belum dipasang; tawarkan kalau Beye mulai terganggu.
+
+Sebelum push: **selalu cek** `gh auth status` dan `git config user.email` di
+folder ini. Kalau yang muncul `BeyeDev`, hentikan dan beri tahu Beye.
 
 Beye login sendiri (`gh auth login`). **Claude tidak pernah memegang password,
 token, atau kredensial apa pun.**
