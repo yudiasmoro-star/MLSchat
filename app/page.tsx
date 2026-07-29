@@ -7,25 +7,30 @@
 // "terenkripsi", "E2E", atau chat simulasi yang berlagak aman.
 // Yang sudah jadi disebut sudah jadi; yang belum, disebut belum.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import EncryptExplainer from "./components/EncryptExplainer";
 import {
   ambilIdentitas,
-  buatFrasa,
   buatKodePublik,
   buatSeedIdentitas,
   hapusIdentitas,
   simpanIdentitas,
   tandaiPetiTersimpan,
   type Identitas,
-  JUMLAH_KATA_FRASA,
 } from "./lib/identity";
 import {
   ambilPetiDariServer,
   cabutPetiLama,
   simpanPetiKeServer,
 } from "./lib/peti";
+import {
+  ambilKunciSidikJari,
+  buatKunciSidikJari,
+  dukunganSidikJari,
+  GalatSidikJari,
+} from "./lib/passkey";
+import { bacaBerkasKunci, unduhBerkasKunci } from "./lib/berkasKunci";
 
 /** Ubah pesan galat teknis jadi kalimat yang bisa dipahami tanpa jargon. */
 function jelaskanGalatPeti(e: unknown): string {
@@ -58,83 +63,53 @@ type Layar =
   | "loading"
   | "welcome"
   | "naming"
-  | "showphrase"
-  | "home"
-  | "restore";
-
-type StatusPeti = "idle" | "menyimpan" | "berhasil" | "gagal";
+  | "amankan" // pasang jalan pulang (sidik jari / berkas)
+  | "pulihkan" // panggil kembali identitas di perangkat baru
+  | "home";
 
 export default function Home() {
   const [layar, setLayar] = useState<Layar>("loading");
   const [identitas, setIdentitas] = useState<Identitas | null>(null);
   const [nickname, setNickname] = useState("");
-  const [tersimpan, setTersimpan] = useState(false);
-  const [frasa, setFrasa] = useState("");
-  const [salinStatus, setSalinStatus] = useState(false);
   const [showKunci, setShowKunci] = useState(false);
   const [seedTerbuka, setSeedTerbuka] = useState(false);
   const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
-  const [modePetiLayar, setModePetiLayar] = useState<
-    "daftar" | "buatPeti" | "frasaBaru"
-  >("daftar");
-  const [konfirmasiFrasaBaru, setKonfirmasiFrasaBaru] = useState(false);
-  const [statusPeti, setStatusPeti] = useState<StatusPeti>("idle");
-  const [frasaMasuk, setFrasaMasuk] = useState("");
-  const [sedangMemulihkan, setSedangMemulihkan] = useState(false);
-  const [galatPemulihan, setGalatPemulihan] = useState<string | null>(null);
+
+  // null = belum selesai diperiksa. Dibedakan dari false supaya tampilan
+  // tidak sempat berkedip menawarkan berkas kunci padahal sidik jari ada.
+  const [adaSidikJari, setAdaSidikJari] = useState<boolean | null>(null);
+
+  const [sedangKerja, setSedangKerja] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [berkasBaruSiap, setBerkasBaruSiap] = useState(false);
+  const inputBerkas = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const ada = ambilIdentitas();
     if (ada) {
       setIdentitas(ada);
-      setStatusPeti(ada.petiTersimpan ? "berhasil" : "idle");
       setLayar("home");
     } else {
       setLayar("welcome");
     }
+    void dukunganSidikJari().then(setAdaSidikJari);
   }, []);
 
   function mulaiDaftar() {
     setNickname("");
-    setModePetiLayar("daftar");
+    setGalat(null);
     setLayar("naming");
   }
 
-  function lanjutKeFrasa() {
-    if (nickname.trim().length < 1) return;
-    setFrasa(buatFrasa());
-    setTersimpan(false);
-    setSalinStatus(false);
-    setModePetiLayar("daftar");
-    setLayar("showphrase");
-  }
-
   /**
-   * Kunci lalu kirim peti ke server; tidak menahan pemakaian kalau gagal.
+   * Buat identitas lalu langsung tawarkan cara mengamankannya.
    *
-   * Urutannya disengaja: peti BARU disimpan lebih dulu, peti lama dicabut
-   * belakangan. Kalau dibalik, kegagalan di tengah jalan bisa meninggalkan
-   * pengguna tanpa peti sama sekali — kehilangan jalan pulang jauh lebih
-   * berbahaya daripada meninggalkan satu baris sandi usang di server.
+   * Identitas dibuat DULU, jalan pulangnya belakangan. Kalau pengguna
+   * membatalkan sidik jari, ia tetap bisa memakai aplikasinya — cuma belum
+   * punya cadangan, dan halaman rumah akan mengatakannya terus terang.
    */
-  async function simpanPetiSekarang(frasaDipakai: string, id: Identitas) {
-    setStatusPeti("menyimpan");
-    const petiLama = id.petiId;
-    try {
-      const petiIdBaru = await simpanPetiKeServer(frasaDipakai, id);
-      setIdentitas(tandaiPetiTersimpan(id, petiIdBaru));
-      setStatusPeti("berhasil");
-
-      if (petiLama && petiLama !== petiIdBaru) {
-        void cabutPetiLama(petiLama);
-      }
-    } catch (e) {
-      console.error("Gagal menyimpan peti pemulihan:", e);
-      setStatusPeti("gagal");
-    }
-  }
-
-  function selesaikanDaftar() {
+  function lanjutKeAmankan() {
+    if (nickname.trim().length < 1) return;
     const id: Identitas = {
       nickname: nickname.trim(),
       seedHex: buatSeedIdentitas(),
@@ -143,68 +118,113 @@ export default function Home() {
     };
     simpanIdentitas(id);
     setIdentitas(id);
-    setLayar("home");
-    void simpanPetiSekarang(frasa, id);
+    setGalat(null);
+    setBerkasBaruSiap(false);
+    setLayar("amankan");
+  }
+
+  /** Untuk identitas yang sudah ada tapi belum punya jalan pulang. */
+  function mulaiAmankan() {
+    if (!identitas) return;
+    setGalat(null);
+    setBerkasBaruSiap(false);
+    setLayar("amankan");
   }
 
   /**
-   * Buat frasa baru untuk identitas yang SUDAH ada.
+   * Simpan peti ke server, lalu cabut peti lama kalau ada.
    *
-   * Dipakai untuk dua keadaan sekaligus:
-   *   - belum (atau gagal) punya peti  -> mode "buatPeti"
-   *   - sudah punya peti, tapi frasanya hilang atau ingin diganti
-   *     -> mode "frasaBaru"
-   *
-   * Yang kedua ini dulu MUSTAHIL dilakukan lewat tampilan: begitu peti aktif,
-   * tombolnya hilang sama sekali — jalan buntu. Ditemukan 29 Juli 2026 saat
-   * Beye kehilangan frasanya sendiri.
+   * Urutannya disengaja: peti BARU disimpan lebih dulu, peti lama dicabut
+   * belakangan. Kalau dibalik, kegagalan di tengah jalan bisa meninggalkan
+   * pengguna tanpa peti sama sekali — kehilangan jalan pulang jauh lebih
+   * berbahaya daripada meninggalkan satu baris sandi usang di server.
    */
-  function mulaiBuatPeti(mode: "buatPeti" | "frasaBaru" = "buatPeti") {
-    if (!identitas || statusPeti === "menyimpan") return;
-    setFrasa(buatFrasa());
-    setTersimpan(false);
-    setSalinStatus(false);
-    setKonfirmasiFrasaBaru(false);
-    setModePetiLayar(mode);
-    setLayar("showphrase");
+  async function simpanCadangan(rahasia: Uint8Array, id: Identitas) {
+    const petiLama = id.petiId;
+    const petiIdBaru = await simpanPetiKeServer(rahasia, id);
+    setIdentitas(tandaiPetiTersimpan(id, petiIdBaru, "sidikJari"));
+    if (petiLama && petiLama !== petiIdBaru) void cabutPetiLama(petiLama);
   }
 
-  function selesaikanBuatPeti() {
+  async function amankanDenganSidikJari() {
+    if (!identitas || sedangKerja) return;
+    setSedangKerja(true);
+    setGalat(null);
+    try {
+      const { rahasia } = await buatKunciSidikJari(
+        identitas.nickname,
+        identitas.kodePublik
+      );
+      await simpanCadangan(rahasia, identitas);
+      setLayar("home");
+    } catch (e) {
+      setGalat(
+        e instanceof GalatSidikJari ? e.message : jelaskanGalatPeti(e)
+      );
+    } finally {
+      setSedangKerja(false);
+    }
+  }
+
+  /**
+   * Jalan pengaman untuk perangkat tanpa sidik jari. Tidak ada peti di
+   * server sama sekali di jalur ini — kuncinya ada di berkas milik pengguna.
+   */
+  function amankanDenganBerkas() {
     if (!identitas) return;
-    setLayar("home");
-    void simpanPetiSekarang(frasa, identitas);
+    unduhBerkasKunci(identitas);
+    setIdentitas(
+      tandaiPetiTersimpan(identitas, identitas.petiId, "berkas")
+    );
+    setBerkasBaruSiap(true);
   }
 
   function mulaiPulihkan() {
-    setFrasaMasuk("");
-    setGalatPemulihan(null);
-    setLayar("restore");
+    setGalat(null);
+    setLayar("pulihkan");
   }
 
-  async function cobaPulihkan() {
-    if (sedangMemulihkan || frasaMasuk.trim().length < 3) return;
-    setSedangMemulihkan(true);
-    setGalatPemulihan(null);
+  async function pulihkanDenganSidikJari() {
+    if (sedangKerja) return;
+    setSedangKerja(true);
+    setGalat(null);
     try {
-      const ditemukan = await ambilPetiDariServer(frasaMasuk);
+      const { rahasia } = await ambilKunciSidikJari();
+      const ditemukan = await ambilPetiDariServer(rahasia);
       if (!ditemukan) {
-        setGalatPemulihan(
-          "Tidak ada identitas dengan frasa itu. Periksa lagi urutan dan ejaan setiap katanya."
+        setGalat(
+          "Sidik jarinya terbaca, tapi tidak ada identitas MLSchat yang tersimpan untuknya. " +
+            "Mungkin ini perangkat/akun yang berbeda dari waktu kamu mendaftar."
         );
         return;
       }
-      const dipulihkan = tandaiPetiTersimpan(
-        ditemukan.identitas,
-        ditemukan.petiId
+      setIdentitas(
+        tandaiPetiTersimpan(ditemukan.identitas, ditemukan.petiId, "sidikJari")
       );
-      setIdentitas(dipulihkan);
-      setStatusPeti("berhasil");
-      setFrasaMasuk("");
       setLayar("home");
     } catch (e) {
-      setGalatPemulihan(jelaskanGalatPeti(e));
+      setGalat(
+        e instanceof GalatSidikJari ? e.message : jelaskanGalatPeti(e)
+      );
     } finally {
-      setSedangMemulihkan(false);
+      setSedangKerja(false);
+    }
+  }
+
+  async function pulihkanDariBerkas(berkas: File | undefined) {
+    if (!berkas || sedangKerja) return;
+    setSedangKerja(true);
+    setGalat(null);
+    try {
+      const id = await bacaBerkasKunci(berkas);
+      simpanIdentitas({ ...id, caraPulih: "berkas", petiTersimpan: true });
+      setIdentitas(ambilIdentitas());
+      setLayar("home");
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Berkasnya tidak bisa dibaca.");
+    } finally {
+      setSedangKerja(false);
+      if (inputBerkas.current) inputBerkas.current.value = "";
     }
   }
 
@@ -212,43 +232,10 @@ export default function Home() {
     hapusIdentitas();
     setIdentitas(null);
     setNickname("");
-    setFrasa("");
-    setStatusPeti("idle");
     setKonfirmasiKeluar(false);
     setSeedTerbuka(false);
+    setGalat(null);
     setLayar("welcome");
-  }
-
-  function salinFrasaKeClipboard() {
-    if (!frasa) return;
-    navigator.clipboard.writeText(frasa.split("-").join(" "));
-    setSalinStatus(true);
-    setTimeout(() => setSalinStatus(false), 2500);
-  }
-
-  function unduhBerkasCadangan() {
-    if (!frasa || !nickname) return;
-    const isiBerkas = `CADANGAN PEMULIHAN MLSchat
-==========================
-Nama panggilan : ${nickname}
-Dibuat         : ${new Date().toLocaleString("id-ID")}
-
-Frasa pemulihan (${JUMLAH_KATA_FRASA} kata):
-${frasa.split("-").join(" ")}
-
-Simpan berkas ini di tempat yang aman dan jangan dibagikan.
-Siapa pun yang membaca frasa ini bisa memakai identitasmu.
-`;
-
-    const blob = new Blob([isiBerkas], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `MLSchat-cadangan-${nickname
-      .toLowerCase()
-      .replace(/\s+/g, "-")}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   // --- LAYAR SAMBUTAN ---
@@ -294,8 +281,9 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
             <span>
               <b>Kunci di tanganmu</b>
               <span className="detail">
-                Identitasmu dibuat di perangkatmu sendiri, dan dibuka dengan
-                frasa {JUMLAH_KATA_FRASA} kata yang hanya kamu yang tahu.
+                Identitasmu dibuat di perangkatmu sendiri dan dibuka dengan
+                sidik jarimu. Tidak ada kata sandi, tidak ada yang perlu
+                dihafal.
               </span>
             </span>
           </li>
@@ -364,7 +352,7 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                 maxLength={30}
                 autoFocus
                 onChange={(e) => setNickname(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && lanjutKeFrasa()}
+                onKeyDown={(e) => e.key === "Enter" && lanjutKeAmankan()}
               />
             </div>
 
@@ -388,7 +376,7 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
             <div className="actions">
               <button
                 className="btn primary"
-                onClick={lanjutKeFrasa}
+                onClick={lanjutKeAmankan}
                 disabled={nickname.trim().length < 1}
               >
                 Lanjut
@@ -400,148 +388,143 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
           </>
         )}
 
-        {/* PULIHKAN IDENTITAS DARI FRASA */}
-        {layar === "restore" && (
+        {/* PASANG JALAN PULANG */}
+        {layar === "amankan" && identitas && (
           <>
-            <h2 className="card-title">Pulihkan identitas</h2>
+            <h2 className="card-title">
+              {adaSidikJari === false
+                ? "Simpan kunci cadanganmu"
+                : "Amankan dengan sidik jari"}
+            </h2>
+
+            {adaSidikJari === null && <p className="muted">Sebentar…</p>}
+
+            {adaSidikJari === true && (
+              <>
+                <p className="muted">
+                  Supaya identitasmu bisa dipanggil kembali kalau HP ini hilang,
+                  rusak, atau kamu ganti perangkat. Cukup sekali, sekarang.
+                </p>
+
+                <p className="note">
+                  Tidak ada kata sandi, tidak ada kata yang harus ditulis di
+                  kertas. Perangkatmu yang menyimpan kuncinya, dan cuma jarimu
+                  yang bisa membukanya.
+                </p>
+
+                {galat && <p className="galat">{galat}</p>}
+
+                <div className="actions">
+                  <button
+                    className="btn primary"
+                    onClick={amankanDenganSidikJari}
+                    disabled={sedangKerja}
+                  >
+                    {sedangKerja ? "Menunggu jarimu…" : "Amankan sekarang"}
+                  </button>
+                  <button
+                    className="btn ghost"
+                    onClick={() => setLayar("home")}
+                    disabled={sedangKerja}
+                  >
+                    Nanti saja
+                  </button>
+                </div>
+
+                {/* Kejujuran yang wajib tampil: pengguna berhak tahu jalan
+                    pulangnya menumpang pada akun Apple/Google mereka. */}
+                <p className="hint">
+                  Kuncinya ikut tersimpan di akun Apple/Google-mu, jadi masih
+                  ada saat kamu ganti HP. Kalau akun itu ikut hilang dan tidak
+                  ada perangkat lain yang masih memegang identitasmu, MLSchat
+                  tidak bisa mengembalikannya — kami memang tidak menyimpan
+                  kuncimu.
+                </p>
+              </>
+            )}
+
+            {adaSidikJari === false && (
+              <>
+                <p className="muted">
+                  Perangkat ini belum mendukung pengaman sidik jari, jadi kita
+                  pakai cara lain: satu berkas kunci yang kamu simpan sendiri.
+                </p>
+
+                {berkasBaruSiap ? (
+                  <p className="note">
+                    <strong>Berkasnya sudah diunduh.</strong> Pindahkan ke
+                    tempat yang cuma kamu yang bisa buka — Google Drive,
+                    iCloud, atau folder pribadi di HP. Jangan dikirim ke grup.
+                  </p>
+                ) : (
+                  <p className="note">
+                    Berkas ini <strong>setara kunci rumah</strong>: siapa pun
+                    yang membukanya bisa memakai identitasmu dan membaca
+                    obrolanmu. Simpan di tempat pribadi.
+                  </p>
+                )}
+
+                {galat && <p className="galat">{galat}</p>}
+
+                <div className="actions">
+                  <button className="btn primary" onClick={amankanDenganBerkas}>
+                    {berkasBaruSiap ? "Unduh sekali lagi" : "Simpan berkas kunci"}
+                  </button>
+                  <button className="btn ghost" onClick={() => setLayar("home")}>
+                    {berkasBaruSiap ? "Selesai" : "Nanti saja"}
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {/* PANGGIL KEMBALI IDENTITAS */}
+        {layar === "pulihkan" && (
+          <>
+            <h2 className="card-title">Panggil identitasmu kembali</h2>
             <p className="muted">
-              Masukkan frasa {JUMLAH_KATA_FRASA} kata yang kamu terima saat
-              mendaftar dulu, dipisah spasi atau tanda hubung.
+              Kalau dulu kamu mengamankannya dengan sidik jari, tempelkan jarimu
+              — identitas dan kodemu akan kembali persis seperti semula.
             </p>
 
-            <div className="input-group">
-              <div className="input-header">
-                <span className="input-label">Frasa pemulihan</span>
-              </div>
-              <input
-                className="input"
-                placeholder="kata-kata-kata-kata-kata-kata-kata-kata"
-                value={frasaMasuk}
-                autoFocus
-                disabled={sedangMemulihkan}
-                onChange={(e) => setFrasaMasuk(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && cobaPulihkan()}
-              />
-            </div>
-
-            <p className="hint">
-              Kalau frasa ini cocok dengan yang tersimpan di server, identitas
-              dan kodemu akan kembali persis seperti semula.
-            </p>
-
-            {galatPemulihan && <p className="galat">{galatPemulihan}</p>}
+            {galat && <p className="galat">{galat}</p>}
 
             <div className="actions">
               <button
                 className="btn primary"
-                onClick={cobaPulihkan}
-                disabled={sedangMemulihkan || frasaMasuk.trim().length < 3}
+                onClick={pulihkanDenganSidikJari}
+                disabled={sedangKerja || adaSidikJari === false}
               >
-                {sedangMemulihkan ? "Memeriksa…" : "Pulihkan"}
+                {sedangKerja ? "Menunggu jarimu…" : "Buka dengan sidik jari"}
               </button>
               <button
                 className="btn ghost"
                 onClick={() => setLayar("welcome")}
-                disabled={sedangMemulihkan}
+                disabled={sedangKerja}
               >
                 Kembali
               </button>
             </div>
-          </>
-        )}
 
-        {/* FRASA PEMULIHAN */}
-        {layar === "showphrase" && (
-          <>
-            <h2 className="card-title">
-              {modePetiLayar === "daftar"
-                ? `Simpan ${JUMLAH_KATA_FRASA} kata ini`
-                : modePetiLayar === "frasaBaru"
-                ? `${JUMLAH_KATA_FRASA} kata baru untuk identitasmu`
-                : `${JUMLAH_KATA_FRASA} kata untuk peti pemulihanmu`}
-            </h2>
-            <p className="muted">
-              {modePetiLayar === "frasaBaru"
-                ? "Mulai sekarang inilah jalan pulang ke identitasmu."
-                : "Inilah jalan pulang ke identitasmu kalau kamu ganti HP atau browser. Aplikasi yang membuatkannya, supaya tidak mudah ditebak."}
-            </p>
-
-            {/* Kejujuran soal frasa LAMA. Peti lama hanya bisa dicabut kalau
-                penunjuk barisnya tersimpan di perangkat ini. Identitas yang
-                dibuat sebelum 29 Juli 2026 tidak punya penunjuk itu — dan
-                pengguna berhak tahu, bukan ditenangkan dengan kalimat manis. */}
-            {modePetiLayar === "frasaBaru" && (
-              <p className="hint">
-                {identitas?.petiId
-                  ? "Kata-kata yang lama berhenti berlaku begitu kamu simpan yang ini."
-                  : "Catatan jujur: kata-kata lamamu tidak bisa kami cabut — cadangan lamamu dibuat sebelum aplikasi ini bisa menandainya, jadi kami sendiri tidak tahu yang mana. Kalau kata-kata lama itu memang sudah hilang, tidak ada yang perlu dikhawatirkan. Tapi kalau tercecer di tempat yang bisa dibaca orang lain, kata-kata itu masih bisa membuka identitasmu."}
-              </p>
-            )}
-
-            <div className="phrase">
-              {frasa.split("-").map((kata, i) => (
-                <div className="word" key={i}>
-                  <span className="num">{i + 1}</span>
-                  <span>{kata}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="phrase-tools">
+            <p className="hint" style={{ marginTop: "16px" }}>
+              Punya berkas kunci?{" "}
               <button
                 type="button"
-                className="btn ghost small"
-                onClick={salinFrasaKeClipboard}
+                className="tautan"
+                onClick={() => inputBerkas.current?.click()}
+                disabled={sedangKerja}
               >
-                {salinStatus ? "Tersalin" : "Salin"}
+                Pilih berkasnya
               </button>
-              <button
-                type="button"
-                className="btn ghost small"
-                onClick={unduhBerkasCadangan}
-              >
-                Unduh sebagai berkas
-              </button>
-            </div>
-
-            <p className="note">
-              <strong>Tulis di kertas, simpan di tempat aman</strong> — sebaiknya
-              bukan di HP yang sama. Frasa ini tidak pernah kami simpan, jadi
-              kalau hilang, kami pun tidak bisa mengembalikannya.
-            </p>
-
-            <label className="check">
               <input
-                type="checkbox"
-                checked={tersimpan}
-                onChange={(e) => setTersimpan(e.target.checked)}
+                ref={inputBerkas}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(e) => void pulihkanDariBerkas(e.target.files?.[0])}
               />
-              <span>Sudah saya simpan</span>
-            </label>
-
-            <div className="actions">
-              <button
-                className="btn primary"
-                onClick={
-                  modePetiLayar === "daftar" ? selesaikanDaftar : selesaikanBuatPeti
-                }
-                disabled={!tersimpan}
-              >
-                {modePetiLayar === "daftar"
-                  ? "Masuk"
-                  : modePetiLayar === "frasaBaru"
-                  ? "Pakai kata-kata ini"
-                  : "Simpan ke peti"}
-              </button>
-              <button
-                className="btn ghost"
-                onClick={() =>
-                  setLayar(modePetiLayar === "daftar" ? "naming" : "home")
-                }
-              >
-                Kembali
-              </button>
-            </div>
+            </p>
           </>
         )}
 
@@ -593,14 +576,12 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                   </span>
                   <span>Daftar tanpa nomor HP dan tanpa email</span>
                 </li>
-                <li className="done">
-                  <span className="mark" aria-hidden="true">
-                    ●
-                  </span>
-                  <span>
-                    Frasa {JUMLAH_KATA_FRASA} kata dibuatkan dan bisa disimpan
-                  </span>
-                </li>
+                {/* Sengaja TIDAK ada butir "diamankan dengan sidik jari" di
+                    sini. Daftar ini soal kemampuan aplikasi, sedangkan status
+                    jalan pulang berbeda-beda tiap identitas — kalau keduanya
+                    dicampur, halaman bisa bilang "diamankan" tepat di atas
+                    peringatan "belum punya jalan pulang". Ketahuan saat uji
+                    30 Juli 2026. */}
                 <li className="done">
                   <span className="mark" aria-hidden="true">
                     ●
@@ -613,56 +594,50 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                     </span>
                   </span>
                 </li>
-                {statusPeti === "berhasil" && (
+                {identitas.caraPulih === "sidikJari" && (
                   <li className="done">
                     <span className="mark" aria-hidden="true">
                       ●
                     </span>
                     <span>
-                      Peti pemulihan aktif
+                      Jalan pulang aktif
                       <span className="when">
-                        frasa {JUMLAH_KATA_FRASA} kata bisa memanggil identitas
-                        ini kembali di HP lain
+                        sidik jarimu bisa memanggil identitas ini kembali di HP
+                        lain
+                      </span>
+                    </span>
+                  </li>
+                )}
+                {identitas.caraPulih === "berkas" && (
+                  <li className="done">
+                    <span className="mark" aria-hidden="true">
+                      ●
+                    </span>
+                    <span>
+                      Jalan pulang aktif
+                      <span className="when">
+                        lewat berkas kunci yang kamu simpan sendiri
                       </span>
                     </span>
                   </li>
                 )}
               </ul>
 
-              {/* Jalan keluar untuk yang frasanya hilang atau ingin diganti.
-                  Sebelum 29 Juli 2026 bagian ini tidak ada sama sekali begitu
-                  peti aktif — pengguna terkunci tanpa cara membuat frasa baru. */}
-              {statusPeti === "berhasil" && !konfirmasiFrasaBaru && (
-                <div className="actions" style={{ marginTop: "10px" }}>
-                  <button
-                    className="btn ghost small"
-                    onClick={() => setKonfirmasiFrasaBaru(true)}
-                  >
-                    Lupa {JUMLAH_KATA_FRASA} katamu? Buat yang baru
-                  </button>
-                </div>
-              )}
-
-              {statusPeti === "berhasil" && konfirmasiFrasaBaru && (
-                <div style={{ marginTop: "10px" }}>
-                  <p className="note" style={{ marginTop: 0 }}>
-                    Kamu akan dibuatkan {JUMLAH_KATA_FRASA} kata yang baru untuk
-                    identitas yang sama. Kodemu, obrolanmu, dan semua isinya
-                    tetap utuh — yang berubah hanya kata-kata untuk memanggilnya
-                    kembali. Siapkan kertas dulu.
-                  </p>
-                  <div className="actions" style={{ marginTop: "10px" }}>
-                    <button
-                      className="btn primary small"
-                      onClick={() => mulaiBuatPeti("frasaBaru")}
-                    >
-                      Buatkan kata-kata baru
-                    </button>
-                    <button
-                      className="btn ghost small"
-                      onClick={() => setKonfirmasiFrasaBaru(false)}
-                    >
-                      Nanti saja
+              {/* Belum punya jalan pulang sama sekali. Sebelum 30 Juli 2026
+                  keadaan ini ditulis "Peti pemulihan aktif" — benar secara
+                  teknis tapi menyesatkan, dan Beye kehilangan identitasnya
+                  karena percaya kalimat itu. Sekarang disebut apa adanya. */}
+              {!identitas.caraPulih && (
+                <div className="note" style={{ marginTop: "14px" }}>
+                  <strong>Identitas ini belum punya jalan pulang.</strong> Kalau
+                  data situs di browser ini dibersihkan atau HP-mu hilang,
+                  identitasmu ikut hilang dan tidak ada yang bisa
+                  mengembalikannya. Butuh satu ketukan saja untuk mengamankannya.
+                  <div className="actions" style={{ marginTop: "12px" }}>
+                    <button className="btn primary small" onClick={mulaiAmankan}>
+                      {adaSidikJari === false
+                        ? "Simpan berkas kunci"
+                        : "Amankan dengan sidik jari"}
                     </button>
                   </div>
                 </div>
@@ -687,23 +662,6 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
             <div>
               <p className="section-label">Belum jadi — sedang dikerjakan</p>
               <ul className="progress-list">
-                {statusPeti !== "berhasil" && (
-                  <li className={statusPeti === "menyimpan" ? "wip" : "later"}>
-                    <span className="mark" aria-hidden="true">
-                      ○
-                    </span>
-                    <span>
-                      Peti pemulihan
-                      <span className="when">
-                        {statusPeti === "menyimpan"
-                          ? "sedang menyimpan ke server…"
-                          : statusPeti === "gagal"
-                          ? "gagal tersimpan tadi — bisa dicoba lagi di bawah"
-                          : "belum dibuat untuk identitas ini"}
-                      </span>
-                    </span>
-                  </li>
-                )}
                 <li className="later">
                   <span className="mark" aria-hidden="true">
                     ○
@@ -728,21 +686,6 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                   <span>Grup yang ikut terkunci</span>
                 </li>
               </ul>
-              {statusPeti !== "berhasil" && (
-                <div className="actions" style={{ marginTop: "10px" }}>
-                  <button
-                    className="btn ghost small"
-                    onClick={() => mulaiBuatPeti("buatPeti")}
-                    disabled={statusPeti === "menyimpan"}
-                  >
-                    {statusPeti === "menyimpan"
-                      ? "Menyimpan…"
-                      : statusPeti === "gagal"
-                      ? "Coba lagi"
-                      : "Buat peti pemulihan sekarang"}
-                  </button>
-                </div>
-              )}
             </div>
 
             <p className="thanks">
@@ -756,9 +699,11 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                 <>
                   <p className="note" style={{ marginTop: 0 }}>
                     Identitas ini akan <strong>dihapus dari perangkat ini</strong>.
-                    {statusPeti === "berhasil"
-                      ? " Karena peti pemulihanmu aktif, kamu masih bisa memanggilnya kembali dengan frasa 8 kata di HP mana pun."
-                      : " Peti pemulihan identitas ini belum tersimpan, jadi setelah dihapus identitasnya tidak bisa dipanggil kembali."}
+                    {identitas.caraPulih === "sidikJari"
+                      ? " Karena jalan pulangmu aktif, kamu masih bisa memanggilnya kembali dengan sidik jari di HP mana pun."
+                      : identitas.caraPulih === "berkas"
+                      ? " Kamu masih bisa memanggilnya kembali lewat berkas kunci yang kamu simpan."
+                      : " Identitas ini belum punya jalan pulang, jadi setelah dihapus tidak bisa dipanggil kembali."}
                   </p>
                   <button className="btn primary" onClick={keluar}>
                     Ya, hapus dari perangkat ini
