@@ -14,8 +14,16 @@ Terakhir diperbarui: 29 Juli 2026
 > **berkas kunci** sebagai jaring pengaman untuk perangkat yang tidak
 > mendukung. Keputusan Beye setelah ia sendiri kehilangan identitasnya.
 > **Jangan hidupkan lagi frasa 8 kata tanpa alasan baru.**
-> Ada di cabang `pemulihan-sidik-jari`, **belum tayang** — menunggu Beye
-> membuktikannya di HP-nya sendiri (sidik jari tidak bisa diuji dari laptop).
+> **SUDAH TAYANG 30 Jul 2026** (commit `3802f77`), diverifikasi di browser
+> pada **https://mlschat.yudi.biz.id** — kini **alamat resmi** pilihan Beye.
+> **Sidik jari sungguhan masih BELUM diuji** — butuh HP Beye.
+>
+> ⚠️ **Pengalihan `mlschat.vercel.app` → alamat resmi SENGAJA BELUM
+> dikerjakan.** Identitas Beye (`BGK7HJJY` "Jali") tersimpan di penyimpanan
+> browser milik alamat LAMA; mengalihkan sekarang membuatnya seolah lenyap,
+> dan frasa 8 kata sudah tidak ada untuk menolong. Urutan yang benar:
+> Beye ekspor "Simpan berkas kunci" di alamat lama → muat di alamat resmi →
+> amankan dengan sidik jari → BARU pengalihan dipasang.
 > Detail lengkap: bagian "PEMULIHAN SIDIK JARI" di bawah.
 
 > ## ⚡ BACA INI DULU — ringkasan 30 detik
@@ -462,11 +470,21 @@ pernah melihat pilihan ini.
   turun 12,1 kB → 8,0 kB; muat awal 200 kB → 188 kB.
 - Waktu buka peti turun **±400 ms → 11 ms** (tidak ada Argon2id lagi).
 
-**⚠️ SATU ALAMAT RESMI HARUS DIPILIH.** Passkey terikat nama domain.
-Sidik jari yang dibuat di `mlschat.vercel.app` TIDAK dikenali di
-`mlschat.yudi.biz.id`. `rp.id` sengaja tidak diisi (ikut alamat yang
-dibuka). Sebelum ada pengguna sungguhan, pilih satu (usul Claude:
-`mlschat.yudi.biz.id`) dan alihkan yang lain. **Belum diputuskan Beye.**
+**✅ ALAMAT RESMI = `mlschat.yudi.biz.id`** (diputuskan Beye 30 Jul 2026).
+Passkey terikat nama domain: sidik jari dari `mlschat.vercel.app` TIDAK
+dikenali di alamat resmi, dan penyimpanan browser pun terpisah per alamat.
+`rp.id` sengaja tidak diisi di `passkey.ts` (ikut alamat yang sedang
+dibuka), jadi tidak ada yang perlu diubah di kode saat pengalihan dipasang.
+
+**Pengalihan alamat lama BELUM dipasang — dan itu disengaja.** Kalau
+dipasang sebelum identitas dipindahkan, pengguna yang sudah terdaftar di
+alamat lama akan membuka situs dan melihat layar sambutan; identitasnya
+seolah lenyap, dan frasa 8 kata sudah tidak ada untuk menolong. Untuk itu
+ditambahkan tombol **"Simpan berkas kunci"** yang kini tersedia kapan saja
+di halaman rumah (commit terpisah). Urutan aman: ekspor di alamat lama →
+muat di alamat resmi → amankan dengan sidik jari → baru pasang pengalihan
+(bisa lewat `next.config` dengan pencocokan `host`, atau pengaturan domain
+di Vercel).
 
 **Bukti uji (30 Juli 2026):**
 - `uji/peti.mts` ditulis ulang — 8 uji LULUS (id konsisten, beda 1 bit →
