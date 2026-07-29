@@ -5,7 +5,7 @@
 > ini dipindahkan atau disalin — termasuk ke komputer lain.
 > **Selalu perbarui berkas ini setiap ada keputusan baru.**
 
-Terakhir diperbarui: 29 Juli 2026
+Terakhir diperbarui: **30 Juli 2026**
 
 > ## 🔑 PERUBAHAN BESAR 30 JULI 2026 — FRASA 8 KATA DIHAPUS
 >
@@ -18,29 +18,65 @@ Terakhir diperbarui: 29 Juli 2026
 > pada **https://mlschat.yudi.biz.id** — kini **alamat resmi** pilihan Beye.
 > **Sidik jari sungguhan masih BELUM diuji** — butuh HP Beye.
 >
-> ⚠️ **Pengalihan `mlschat.vercel.app` → alamat resmi SENGAJA BELUM
-> dikerjakan.** Identitas Beye (`BGK7HJJY` "Jali") tersimpan di penyimpanan
-> browser milik alamat LAMA; mengalihkan sekarang membuatnya seolah lenyap,
-> dan frasa 8 kata sudah tidak ada untuk menolong. Urutan yang benar:
-> Beye ekspor "Simpan berkas kunci" di alamat lama → muat di alamat resmi →
-> amankan dengan sidik jari → BARU pengalihan dipasang.
+> ⚠️ **Pengalihan `mlschat.vercel.app` → alamat resmi BELUM dipasang** —
+> sengaja, sampai sidik jari Beye terbukti bekerja. Selama itu, alamat lama
+> masih berguna sebagai jaring pengaman terakhir.
 > Detail lengkap: bagian "PEMULIHAN SIDIK JARI" di bawah.
+
+> ## 📍 DI MANA KITA BERHENTI (akhir sesi 30 Juli 2026)
+>
+> **Yang menunggu Beye — satu langkah saja:**
+> Buka **mlschat.yudi.biz.id** di HP → bagian **"Jalan pulang"** → tekan
+> **"Amankan dengan sidik jari"**. Sesudah itu kabari hasilnya.
+>
+> - Jali (`BGK7HJJY`) **sudah pindah** ke alamat resmi lewat berkas kunci
+>   (dikonfirmasi Beye 30 Jul). Tapi **sidik jarinya BELUM dipasang** —
+>   dicek dari server: tabel `peti` masih 2 baris lama, belum ada baris
+>   hasil PRF.
+> - Jadi cadangan Jali saat ini **hanya berkas kunci di folder Unduhan
+>   Beye**. ⚠️ **Jangan suruh Beye menghapus berkas itu maupun kertas 8
+>   katanya** sampai sidik jari terbukti.
+> - Kalau Beye lapor tombolnya tidak ada / tidak jalan: tanyakan apakah yang
+>   muncul justru penjelasan "perangkat ini tidak mendukung". Dua penyebab
+>   tersering sudah ditulis di tampilan (layar HP belum dikunci PIN/pola,
+>   atau halaman dibuka dari dalam aplikasi lain seperti WhatsApp).
+>
+> **Sesudah sidik jari terbukti, urutannya:**
+> 1. Cek server: harus muncul baris `peti` BARU (bukan `1666a803`/`9421db02`).
+>    Baris lama Jali `9421db02` semestinya tercabut otomatis.
+> 2. Pasang pengalihan `mlschat.vercel.app` → `mlschat.yudi.biz.id`.
+> 3. Baru berkas kunci di Unduhan & kertas 8 kata boleh dimusnahkan.
+> 4. Tawarkan: hapus 1 baris peti mati `1666a803` (menunggu izin Beye sejak
+>    29 Jul), lalu lanjut Tahap 3 (undangan link & QR).
 
 > ## ⚡ BACA INI DULU — ringkasan 30 detik
 >
 > - **Tahap 2 (chat 1-1 terenkripsi) SUDAH SELESAI** dan terbukti ujung-ke-ujung
 >   di produksi, 25 Jul 2026. Ini tahap paling menentukan, dan sudah lewat.
-> - **Tahap 1 SELESAI — peti pemulihan terbukti ujung-ke-ujung, 29 Jul 2026.**
->   Beye sudah menjalankan SQL-nya; daftar→hapus→pulihkan sudah diuji nyata,
->   identitas kembali identik. **SUDAH di `main` & tayang di produksi**
->   (commit `8d8cf1d`) — diperiksa ulang langsung di https://mlschat.vercel.app
->   pada 29 Jul 2026: tombol "Buat peti pemulihan sekarang" bekerja.
+> - **Tahap 1 selesai, TAPI cara pemulihannya sudah diganti total.** Sempat
+>   memakai frasa 8 kata (terbukti ujung-ke-ujung 29 Jul), lalu **dihapus
+>   30 Jul** dan diganti sidik jari — lihat kotak di atas. Kalau menemukan
+>   tulisan lama soal "frasa"/"peti pemulihan pakai kata", itu riwayat,
+>   bukan keadaan sekarang.
 > - **Riset kripto sudah selesai** (RFC 9180, RFC 9420, MDN, OWASP). Jangan
 >   diulang dari nol. Kalau WebSearch error, pakai `curl` — lihat bagian 5.
 >   **Update 29 Jul: WebSearch sudah normal lagi** (sempat error 24-25 Jul).
 > - **Jangan ungkit rotasi kunci Supabase** — Beye sudah menyatakan itu tidak
 >   perlu dikhawatirkan (25 Jul 2026).
 > - **Jangan pernah memasang klaim fitur yang belum jadi** di tampilan.
+> - **⚠️ POLA KESALAHAN YANG SUDAH TERJADI DUA KALI — periksa tiap kali
+>   menulis tampilan:** setiap fitur yang punya keadaan "sudah beres"
+>   cenderung saya buat menyembunyikan jalan menuju keadaan yang LEBIH BAIK.
+>   29 Jul: tombol frasa hilang begitu peti aktif. 30 Jul: tombol sidik jari
+>   hilang begitu ada berkas kunci — persis kesalahan yang sama, di kode yang
+>   baru, setelah pelajarannya sudah ditulis di berkas ini. Beye yang
+>   menemukan keduanya, bukan saya. **Sebelum selesai menulis layar mana pun:
+>   daftar semua keadaan pengguna, lalu pastikan tiap keadaan masih punya
+>   jalan keluar dan jalan naik.**
+> - **Jangan biarkan tampilan diam-diam berbeda antar perangkat.** Kalau
+>   sebuah tombol tidak bisa muncul di HP tapi muncul di laptop, tuliskan
+>   alasannya di layar. Beye menegur ini 30 Jul: tanpa penjelasan, itu
+>   terbaca sebagai aplikasi yang tidak konsisten — dan penilaian itu adil.
 > - **29 Jul: "penjaga malam" Supabase SUDAH aktif di produksi** (workflow
 >   GitHub Actions, sudah di-push & terbukti jalan — lihat bagian 5A).
 
@@ -106,31 +142,47 @@ Nama sebelumnya: "Bincang-Bincang", lalu "Bincang". **Final: MLSchat**
 
 ## 3. Keputusan yang SUDAH DIKUNCI — jangan ditawar ulang
 
-### Identitas & pemulihan — pola "peti terkunci" (24 Juli 2026)
+### Identitas & pemulihan — BERLAKU SEJAK 30 Juli 2026
 
-Permintaan asli Beye: *"tidak bergantung apa pun (HP atau nomor), tapi ada
-sesuatu yang mereka ingat. Apa pun tidak hilang, kecuali dari mereka sendiri."*
+Permintaan asli Beye (24 Jul): *"tidak bergantung apa pun (HP atau nomor),
+tapi ada sesuatu yang mereka ingat. Apa pun tidak hilang, kecuali dari mereka
+sendiri."* Bagian *"sesuatu yang mereka ingat"* akhirnya **ditinggalkan** —
+lihat riwayat di bawah.
 
-- Kunci identitas dibuat **acak di perangkat** — **BUKAN** diturunkan dari frasa.
-  Alasan: kalau diturunkan dari frasa, frasa tidak akan pernah bisa diganti
-  seumur hidup (ganti frasa = ganti identitas).
-- Kunci identitas + riwayat chat disimpan di server dalam **peti terenkripsi**.
-- Peti dibuka oleh **frasa 6 kata acak yang DIBUATKAN APLIKASI** (bukan karangan
-  pengguna). Frasa **tidak pernah dikirim ke server**.
-- Cadangan kedua: **berkas kunci yang bisa diunduh** (opsional, boleh dilewati).
-- Riwayat teks ikut dicadangkan. Media dibatasi umurnya (± 30 hari) karena kuota.
-- Frasa bisa diganti kapan saja tanpa kehilangan riwayat.
+**Yang berlaku sekarang:**
 
-Konsekuensi yang **sudah diterima Beye secara sadar**:
-1. Kekuatan sistem = kekuatan frasa (karena itu frasa dibuatkan aplikasi).
-2. Lupa frasa + hilang berkas cadangan = hilang permanen. Disengaja.
-3. Siapa pun yang tahu frasa bisa membaca **seluruh** riwayat, termasuk bila
-   pengguna dipaksa. Sifat "pesan lama terkubur" berkurang.
-4. Kuota gratis terbatas → media dibatasi umurnya.
+- Kunci identitas dibuat **acak di perangkat** (32 byte), **BUKAN** diturunkan
+  dari apa pun yang diingat pengguna. Keputusan ini bertahan sejak awal dan
+  terbukti sangat berharga: cara pemulihan bisa diganti total tanpa siapa pun
+  perlu membuat identitas baru.
+- Identitas dicadangkan di server dalam **peti terenkripsi**.
+- Peti dibuka oleh **sidik jari / Face ID** (passkey + WebAuthn PRF).
+  Tidak ada yang dihafal, tidak ada yang ditulis.
+- Jaring pengaman untuk perangkat yang tidak mendukung sidik jari:
+  **berkas kunci** yang disimpan sendiri oleh pengguna. Tidak dikunci PIN —
+  alasannya ada di `app/lib/berkasKunci.ts`.
+- Konsekuensi yang harus selalu dikatakan jujur ke pengguna: jalan pulang
+  mereka menumpang pada **akun Apple/Google** mereka. Kalau akun itu hilang
+  dan tidak ada perangkat lain yang memegang identitasnya, MLSchat tidak bisa
+  mengembalikan apa pun.
+- Media dibatasi umurnya (± 30 hari) karena kuota gratis.
 
-**BELUM DIVERIFIKASI:** parameter kripto pengunci frasa (jenis & kekuatan fungsi
-pengunci, pembatasan percobaan tebak). Wajib dicek ke sumber resmi **sebelum
-Tahap 1 dikerjakan**. Saat rancangan dibuat, alat pencarian sedang error.
+**Riwayat — kenapa frasa 8 kata dibuang (jangan diulang tanpa alasan baru):**
+
+Rancangan 24–29 Juli memakai frasa yang dibuatkan aplikasi: mula-mula 6 kata,
+lalu dinaikkan ke 8 kata (88 bit) setelah dihitung. Dibuka dengan Argon2id
+(parameter OWASP) → HKDF. Semuanya **berfungsi** dan terbukti ujung-ke-ujung.
+
+Yang membuatnya gagal bukan kriptografinya, melainkan manusianya: menulis 8
+kata Inggris acak di kertas dan menjaganya seumur hidup terlalu berat untuk
+aplikasi ngobrol. **Beye sendiri kehilangan identitasnya** (`S9BABDNJ`,
+29 Jul) karena membersihkan data browser tanpa pernah sempat menulis frasanya.
+Kalau pemilik proyeknya saja gagal, pengguna awam pasti gagal. Masalah yang
+sama tercatat di proyek besar lain (Element/Matrix issue #15416).
+
+Konsekuensi lama yang kini **tidak berlaku lagi**: "kekuatan sistem =
+kekuatan frasa", "lupa frasa = hilang permanen", "siapa pun yang tahu frasa
+bisa membaca seluruh riwayat".
 
 ### Ruang lingkup v1
 
@@ -206,7 +258,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 | Tahap | Isi | Status |
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
-| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | ✅ **SELESAI** (29 Jul) — terbukti ujung-ke-ujung: daftar → hapus dari perangkat → pulihkan pakai frasa → identitas kembali identik |
+| **1** | Daftar & masuk tanpa nomor HP + pemulihan | ✅ kode SELESAI & tayang — versi frasa terbukti ujung-ke-ujung (29 Jul), lalu **diganti sidik jari 30 Jul**. ⏳ **sidik jari sungguhan belum dibuktikan di HP Beye** |
 | 2 | Chat 1-1 E2E — **tahap paling menentukan** | ✅ **SELESAI** (25 Jul 2026) — terbukti ujung-ke-ujung |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
@@ -694,25 +746,38 @@ sekarang sudah dikerjakan:
   lalu buat frasa baru"), sengaja tidak dipaksakan sekarang supaya tidak
   setengah jadi. Kalau Beye ingin ini, tinggal minta.
 
-### ⚠️ UTANG yang masih terbuka (per 25 Juli 2026)
+### ⚠️ UTANG yang masih terbuka (diperbarui 30 Juli 2026)
 
-1. **Aturan akses database (RLS) masih SANGAT LONGGAR** — siapa pun yang tahu
-   alamat proyek bisa membaca & menulis baris. Isi pesan tetap tidak terbaca
-   (sudah terkunci), tapi orang bisa membanjiri tabel atau menghapus profil.
-   **Harus dikencangkan sebelum ada pengguna sungguhan.** Sengaja dibiarkan
-   longgar selama uji coba karena belum ada sistem "siapa kamu" di sisi server.
-2. ~~Peti pemulihan belum ada~~ **✅ SELESAI 29 Jul 2026** — tabel dibuat,
-   terbukti ujung-ke-ujung (lihat bagian 5, subbagian "Peti pemulihan").
-   Sisa PR kecil (identitas Beye sendiri `Z6PSMKGC` belum punya peti) juga
-   **SUDAH DITUTUP 29 Jul 2026 sore** — Beye menekan sendiri tombolnya,
-   terverifikasi dari sisi server. Frasanya ada di tangan Beye saja.
-3. Sisa pesan uji di database (ruang `TEMANUJI~Z6PSMKGC` dan
-   `KUUTKUE7~TEMANUJI`) — boleh dihapus kapan saja.
-4. ~~Ganti frasa belum ada~~ **✅ SELESAI DIKODE 29 Jul 2026** (cabang
-   `frasa-baru-tanpa-frasa-lama`, MENUNGGU persetujuan Beye sebelum tayang).
-   Dulu diperkirakan butuh frasa LAMA; ternyata tidak perlu — cukup menyimpan
-   penunjuk baris peti (`petiId`) di perangkat, lalu peti lama dicabut lewat
-   penunjuk itu. Lihat bagian "CACAT DITEMUKAN & DIPERBAIKI" di atas.
+1. **Sidik jari belum dibuktikan di perangkat sungguhan.** Ini utang paling
+   atas. Semua bagian lain sudah diuji; menempelkan jari hanya bisa
+   dibuktikan Beye. Lihat kotak "DI MANA KITA BERHENTI" di awal berkas.
+2. **Aturan akses database (RLS) masih SANGAT LONGGAR** — siapa pun yang tahu
+   alamat proyek bisa membaca & menulis baris. Isi pesan & isi peti tetap
+   tidak terbaca (dikunci di sisi klien), tapi orang bisa membanjiri tabel
+   atau menghapus profil. **Harus dikencangkan sebelum ada pengguna
+   sungguhan.** Sengaja longgar selama uji coba karena belum ada sistem
+   "siapa kamu" di sisi server.
+3. **Pengalihan `mlschat.vercel.app` → `mlschat.yudi.biz.id`** belum dipasang
+   (menunggu sidik jari terbukti). Bisa lewat `next.config` dengan pencocokan
+   `host`, atau pengaturan domain di Vercel.
+4. **Celah keamanan di komponen gambar bawaan Next.js** (`sharp`, 3 temuan
+   tingkat tinggi). **SUDAH ADA sebelum pekerjaan 30 Jul**, bukan akibatnya.
+   ⚠️ **JANGAN jalankan `npm audit fix --force`** — itu menurunkan Next.js ke
+   versi 9.3.3 (tahun 2020) dan akan merusak seluruh aplikasi. Perlu diteliti
+   terpisah. Sudah dilaporkan ke Beye 30 Jul, belum ditindaklanjuti.
+5. **Sampah data uji di database:**
+   - 1 baris peti MATI `1666a803…` (milik `S9BABDNJ`, kuncinya hilang
+     selamanya) — **menunggu izin Beye untuk dihapus**.
+   - 1 baris peti LAMA Jali `9421db02…` (berbasis frasa, tidak bisa dibuka
+     versi sekarang) — semestinya tercabut otomatis begitu Beye memasang
+     sidik jari; kalau tidak, hapus manual.
+   - Sisa pesan uji di ruang `TEMANUJI~Z6PSMKGC`, `KUUTKUE7~TEMANUJI`,
+     `S9BABDNJ~Z6PSMKGC` — boleh dihapus kapan saja.
+6. **Penyambungan perangkat lintas ekosistem (QR)** — belum ada. Untuk
+   sekarang perangkat kedua dalam ekosistem yang sama sudah tertangani
+   otomatis oleh passkey; lintas ekosistem pakai berkas kunci. Masuk Tahap 3.
+7. **Cabang `tutup-lubang-frasa-hilang` ditinggalkan** (Beye minta dibuang
+   30 Jul). Belum dihapus — kalau mau bersih, hapus cabangnya.
 
 ### ✅ Utang yang sudah DITUTUP — jangan diungkit ulang
 
