@@ -179,6 +179,23 @@ export default function Home() {
     setBerkasBaruSiap(true);
   }
 
+  /**
+   * Unduh berkas kunci dari halaman rumah, kapan saja.
+   *
+   * Berbeda dari `amankanDenganBerkas`: yang ini TIDAK menurunkan status
+   * "jalan pulang" jadi "berkas" kalau sidik jari sudah aktif — berkasnya
+   * cuma cadangan tambahan / alat pindah alamat. Status hanya diisi kalau
+   * identitas ini memang belum punya jalan pulang sama sekali.
+   */
+  function simpanBerkasKunci() {
+    if (!identitas) return;
+    unduhBerkasKunci(identitas);
+    if (!identitas.caraPulih) {
+      setIdentitas(tandaiPetiTersimpan(identitas, identitas.petiId, "berkas"));
+    }
+    setBerkasBaruSiap(true);
+  }
+
   function mulaiPulihkan() {
     setGalat(null);
     setLayar("pulihkan");
@@ -642,6 +659,25 @@ export default function Home() {
                   </div>
                 </div>
               )}
+
+              {/* Pindah antar-alamat / antar-browser.
+                  Sidik jari terikat SATU nama alamat situs: kunci yang dibuat
+                  di alamat A tidak dikenali di alamat B, dan penyimpanan
+                  browser pun terpisah per alamat. Tanpa jalan ekspor manual,
+                  pindah alamat = identitas seolah hilang. Beye hampir
+                  mengalaminya lagi saat memilih alamat resmi, 30 Juli 2026. */}
+              <div style={{ marginTop: "14px" }}>
+                <button className="btn ghost small" onClick={simpanBerkasKunci}>
+                  {berkasBaruSiap
+                    ? "Berkas kunci tersimpan ✓"
+                    : "Simpan berkas kunci"}
+                </button>
+                <p className="hint">
+                  Untuk memindahkan identitas ini ke browser atau alamat lain —
+                  atau sekadar cadangan tambahan. Berkasnya setara kunci rumah:
+                  siapa pun yang membukanya menjadi kamu.
+                </p>
+              </div>
             </div>
 
             <div>
