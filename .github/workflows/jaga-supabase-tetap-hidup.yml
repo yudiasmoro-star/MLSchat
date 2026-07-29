@@ -1,0 +1,32 @@
+# "Penjaga malam" — supaya proyek Supabase gratis tidak ditidurkan.
+#
+# Supabase menidurkan proyek gratis kalau 7 hari berturut-turut tidak ada
+# aktivitas nyata ke database (sumber: dokumentasi resmi Supabase, dicek
+# 29 Juli 2026). Workflow ini mengetuk database dua kali seminggu — jauh
+# lebih rapat dari batas 7 hari, jadi ada banyak ruang aman kalau satu
+# ketukan gagal (mis. Supabase sedang gangguan).
+#
+# Kunci yang dipakai di sini (SUPABASE_PUBLISHABLE_KEY) MEMANG kunci publik
+# yang sudah dikirim ke browser siapa pun yang membuka mlschat.vercel.app
+# (lihat app/api/konfigurasi/route.ts). Bukan kunci rahasia, jadi aman
+# ditulis langsung di sini tanpa perlu diatur di GitHub Secrets.
+
+name: Jaga Supabase tetap hidup
+
+on:
+  schedule:
+    - cron: "0 3 * * 1,4" # Senin & Kamis, 03:00 UTC (≈10:00 WIB)
+  workflow_dispatch: {} # tombol "Run workflow" manual di tab Actions, untuk tes
+
+jobs:
+  ketuk-database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ketuk tabel profil supaya Supabase menganggap proyek aktif
+        env:
+          SUPABASE_URL: https://kowoipxnjyvxxjqsqinp.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_bSHAd1ZwI0bYoBY9f0P6Tg__myBZfMQ
+        run: |
+          curl -sf "$SUPABASE_URL/rest/v1/profil?select=kode_publik&limit=1" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY"

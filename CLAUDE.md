@@ -5,7 +5,7 @@
 > ini dipindahkan atau disalin — termasuk ke komputer lain.
 > **Selalu perbarui berkas ini setiap ada keputusan baru.**
 
-Terakhir diperbarui: 25 Juli 2026
+Terakhir diperbarui: 29 Juli 2026
 
 > ## ⚡ BACA INI DULU — ringkasan 30 detik
 >
@@ -15,9 +15,13 @@ Terakhir diperbarui: 25 Juli 2026
 >   Parameter kriptonya sudah terverifikasi — tinggal dikerjakan.
 > - **Riset kripto sudah selesai** (RFC 9180, RFC 9420, MDN, OWASP). Jangan
 >   diulang dari nol. Kalau WebSearch error, pakai `curl` — lihat bagian 5.
+>   **Update 29 Jul: WebSearch sudah normal lagi** (sempat error 24-25 Jul).
 > - **Jangan ungkit rotasi kunci Supabase** — Beye sudah menyatakan itu tidak
 >   perlu dikhawatirkan (25 Jul 2026).
 > - **Jangan pernah memasang klaim fitur yang belum jadi** di tampilan.
+> - **29 Jul: "penjaga malam" Supabase sudah dikerjakan** (workflow GitHub
+>   Actions), ada di cabang `jaga-supabase-tetap-hidup`, **belum di-push**.
+>   Lihat bagian 5A.
 
 ---
 
@@ -363,6 +367,36 @@ sadar demi bisa naik ke MLS di Tahap 4.
 - **Env lokal:** `.env` (diblokir git) berisi juga `SUPABASE_SECRET_KEY` &
   `SUPABASE_DB_PASSWORD`.
 
+#### ✅ Penjaga malam Supabase — DIKERJAKAN 29 Juli 2026
+
+Beye membawa 4 "red flag" hasil tinjauan dari luar (sepertinya konsultasi lain)
+untuk divalidasi. Hasilnya:
+
+1. **Frasa 8 kata** — sudah cocok dengan yang terpasang sejak 25 Jul. Tidak
+   ada kerja baru. Catatan: kalimat "tidak bisa ditembus superkomputer masa
+   depan" itu berlebihan untuk dipakai ke pengguna — untungnya tampilan
+   sekarang tidak memakai bahasa seperti itu.
+2. **Supabase tidur setelah 7 hari tanpa aktivitas** — dicek ulang ke
+   [dokumentasi resmi Supabase](https://supabase.com/docs/guides/platform/free-project-pausing),
+   benar. Solusinya sudah dikerjakan: workflow GitHub Actions
+   `.github/workflows/jaga-supabase-tetap-hidup.yml`, mengetuk tabel `profil`
+   tiap Senin & Kamis jam 03:00 UTC (jauh di bawah batas 7 hari). Memakai
+   `SUPABASE_PUBLISHABLE_KEY` yang MEMANG kunci publik (sudah dikirim ke
+   browser lewat `/api/konfigurasi`), jadi ditulis langsung di berkas
+   workflow — **tidak perlu** Beye menambah apa pun di pengaturan GitHub.
+   Ada di cabang `jaga-supabase-tetap-hidup`, **menunggu Beye menyetujui
+   sebelum digabung & didorong ke `main`** (karena push = tayang otomatis
+   lewat Vercel).
+3. **Batas anggota grup (mis. 10 orang)** — masuk akal, tapi Tahap 4 (grup
+   MLS) belum mulai sama sekali. Belum perlu diputuskan sekarang; tinjau
+   lagi saat Tahap 4 dimulai.
+4. **Paksa pasang ke layar utama supaya notifikasi jalan di iPhone** —
+   faktanya benar (dicek: iOS 16.4+ mengharuskan itu). TAPI ini berbenturan
+   dengan keputusan lama: "notifikasi mulus di iPhone" sudah masuk daftar
+   **DITUNDA** untuk v1 (lihat bagian 3, "Ruang lingkup v1"). Belum ada
+   keputusan baru untuk memajukannya — tinjau lagi saat mendekati Tahap 6
+   (PWA) kalau Beye ingin mengubah cakupan v1.
+
 ### ⚠️ UTANG yang masih terbuka (per 25 Juli 2026)
 
 1. **Aturan akses database (RLS) masih SANGAT LONGGAR** — siapa pun yang tahu
@@ -375,6 +409,8 @@ sadar demi bisa naik ke MLS di Tahap 4.
    bisa memanggilnya kembali. Ini pekerjaan berikutnya.
 3. Sisa pesan uji di database (ruang `TEMANUJI~Z6PSMKGC` dan
    `KUUTKUE7~TEMANUJI`) — boleh dihapus kapan saja.
+4. Cabang `jaga-supabase-tetap-hidup` belum digabung ke `main` — menunggu
+   Beye memeriksa lalu bilang "gas" untuk push.
 
 ### ✅ Utang yang sudah DITUTUP — jangan diungkit ulang
 
