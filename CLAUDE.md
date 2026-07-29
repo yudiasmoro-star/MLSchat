@@ -11,17 +11,17 @@ Terakhir diperbarui: 29 Juli 2026
 >
 > - **Tahap 2 (chat 1-1 terenkripsi) SUDAH SELESAI** dan terbukti ujung-ke-ujung
 >   di produksi, 25 Jul 2026. Ini tahap paling menentukan, dan sudah lewat.
-> - **Langkah berikutnya yang disepakati Beye: PETI PEMULIHAN** (sisa Tahap 1).
->   Parameter kriptonya sudah terverifikasi — tinggal dikerjakan.
+> - **PETI PEMULIHAN (sisa Tahap 1) sudah dikode & teruji, 29 Jul 2026.**
+>   Tinggal 1 langkah dari Beye: jalankan `supabase/skema-tahap1-peti.sql`
+>   di SQL Editor. Lihat bagian 5, subbagian "Peti pemulihan".
 > - **Riset kripto sudah selesai** (RFC 9180, RFC 9420, MDN, OWASP). Jangan
 >   diulang dari nol. Kalau WebSearch error, pakai `curl` — lihat bagian 5.
 >   **Update 29 Jul: WebSearch sudah normal lagi** (sempat error 24-25 Jul).
 > - **Jangan ungkit rotasi kunci Supabase** — Beye sudah menyatakan itu tidak
 >   perlu dikhawatirkan (25 Jul 2026).
 > - **Jangan pernah memasang klaim fitur yang belum jadi** di tampilan.
-> - **29 Jul: "penjaga malam" Supabase sudah dikerjakan** (workflow GitHub
->   Actions), ada di cabang `jaga-supabase-tetap-hidup`, **belum di-push**.
->   Lihat bagian 5A.
+> - **29 Jul: "penjaga malam" Supabase SUDAH aktif di produksi** (workflow
+>   GitHub Actions, sudah di-push & terbukti jalan — lihat bagian 5A).
 
 ---
 
@@ -185,7 +185,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 | Tahap | Isi | Status |
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
-| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **SEDANG** — alur daftar jalan & frasa 8 kata; **peti pemulihan belum** ← KERJAKAN INI BERIKUTNYA |
+| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **HAMPIR SELESAI** (29 Jul) — kodenya sudah jadi & teruji; menunggu Beye menjalankan satu berkas SQL, lalu satu uji nyata terakhir |
 | 2 | Chat 1-1 E2E — **tahap paling menentukan** | ✅ **SELESAI** (25 Jul 2026) — terbukti ujung-ke-ujung |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
@@ -230,9 +230,10 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
     [[design-nilai-beye]]: tunjukkan bukti, jangan janji.
     CATATAN uji: klik-sintetis panel browser kadang tak mendarat; pakai
     javascript_tool .click() untuk verifikasi UI (aplikasinya sendiri normal).
-  - **Tertunda di Tahap 1:** frasa→kunci (KDF), enkripsi peti, kirim peti ke
-    Supabase, pemulihan di perangkat lain (tombol "sudah punya identitas" masih
-    disabled). Semua menunggu verifikasi kripto.
+  - **Tertunda di Tahap 1 (STATUS LAMA, lihat bagian Peti Pemulihan di bawah
+    untuk status terkini 29 Jul 2026):** frasa→kunci (KDF), enkripsi peti,
+    kirim peti ke Supabase, pemulihan di perangkat lain. Semua sudah
+    dikerjakan — tinggal Beye menjalankan satu berkas SQL.
 
 #### Tahap 2 — bagian A (pipa pesan) SELESAI DIKODE, 25 Jul 2026
 
@@ -360,7 +361,10 @@ sadar demi bisa naik ke MLS di Tahap 4.
 - **Live di internet:** **https://mlschat.vercel.app** — halaman fondasi
   menampilkan 3 pilar SEMUA HIJAU (Kode/Hosting/Database), terverifikasi di
   produksi. Proyek Vercel: `yudiasmoro-2840s-projects/mlschat`, auto-deploy tiap
-  push ke `main`.
+  push ke `main`. **Ketahuan 29 Jul 2026 (lewat log Vercel yang Beye kirim)**:
+  domain sendiri **mlschat.yudi.biz.id** juga sudah tersambung ke proyek yang
+  sama — dicek langsung di browser, tampil normal sama seperti alamat
+  `.vercel.app`. Dua alamat ini menunjuk ke deployment yang sama.
 - **Env vars di Vercel (sudah dipasang):** `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY` (yang aman/publik). Cek koneksi Supabase pakai
   endpoint `/auth/v1/health`.
@@ -397,6 +401,60 @@ untuk divalidasi. Hasilnya:
    keputusan baru untuk memajukannya — tinjau lagi saat mendekati Tahap 6
    (PWA) kalau Beye ingin mengubah cakupan v1.
 
+#### ✅ Peti pemulihan — DIKODE & TERUJI, 29 Juli 2026 — MENUNGGU 1 LANGKAH BEYE
+
+Sisa pekerjaan Tahap 1 (lihat "Keputusan yang SUDAH DIKUNCI" di bagian 3)
+sekarang sudah dikerjakan:
+
+- `app/lib/peti.ts` — frasa 8 kata → **Argon2id** (parameter OWASP: memori
+  19 MiB, t=2, p=1, dari riset 25 Jul, lihat bagian "RISET KRIPTO SELESAI")
+  → kunci induk 32 byte → **HKDF-SHA256** dipecah jadi 2 turunan: id
+  pencarian (dikirim ke server) + kunci AES-256-GCM (TIDAK PERNAH dikirim).
+  Argon2id dari `@noble/hashes` (sudah jadi dependensi, dipakai juga untuk
+  wordlist BIP39) — tidak ada di WebCrypto browser.
+- **Kenapa garam Argon2id-nya tetap** (bukan acak per pengguna): server
+  belum punya sistem akun, jadi tidak ada tempat menyimpan garam acak
+  SEBELUM baris peti-nya ditemukan (masalah ayam-telur). Amannya bukan dari
+  garam — amannya dari 88 bit acak frasa itu sendiri (keputusan Beye 25 Jul).
+- `supabase/skema-tahap1-peti.sql` — tabel `peti` (id, nonce, data), RLS
+  longgar seperti tabel lain di tahap uji coba. **BELUM dijalankan di
+  Supabase** — Beye perlu menempelnya SEKALI di SQL Editor, sama seperti
+  `skema-tahap2.sql` dulu.
+- `app/page.tsx` — begitu identitas baru dibuat, peti otomatis dikunci &
+  dikirim ke server (tidak menahan pemakaian kalau gagal — ada status +
+  tombol "Coba lagi"). Tombol "Saya sudah punya identitas" sekarang AKTIF
+  → layar "Pulihkan identitas" (masukkan frasa → identitas & kode kembali
+  seperti semula). Untuk identitas LAMA yang dibuat sebelum fitur ini ada
+  (termasuk identitas Beye sendiri, kode `Z6PSMKGC`), ada tombol "Buat peti
+  pemulihan sekarang" di halaman rumah — akan membuatkan frasa BARU (bukan
+  memulihkan frasa lama yang memang tidak pernah tersimpan di mana pun).
+- `uji/peti.mts` — jalankan: `node --experimental-strip-types uji/peti.mts`.
+  7 uji LULUS (TANPA perlu Supabase — murni kripto): turunan Argon2id
+  konsisten untuk frasa sama · frasa beda 1 kata → id beda · sandi tidak
+  memuat teks asli · dibuka ulang dengan frasa sama → identitas utuh ·
+  **dibuka dengan frasa lain ditolak** · **data yang diutak-atik ditolak**.
+  Waktu turunan Argon2id ±400ms di laptop Beye — wajar untuk aksi sekali
+  pakai (dikasih indikator "Memeriksa…" di tampilan).
+- **Sudah diuji di browser (dev lokal)**: alur daftar → peti gagal
+  tersimpan dengan pesan yang jelas ("tabelnya belum dibuat") + tombol coba
+  lagi, BUKAN macet/error putih — persis seperti perilaku `skema-tahap2.sql`
+  dulu sebelum tabelnya dibuat. Dikonfirmasi lewat `curl` langsung ke
+  Supabase: `PGRST205 — Could not find the table 'public.peti'`. Artinya
+  kodenya benar, tinggal tabelnya dibuat.
+- **BELUM bisa diverifikasi ujung-ke-ujung** (peti tersimpan → identitas
+  benar-benar pulih di "device" lain) karena tabelnya belum ada. Begitu
+  Beye menjalankan `skema-tahap1-peti.sql`, lakukan satu uji nyata:
+  daftar → catat frasa → hapus identitas dari perangkat → pulihkan pakai
+  frasa itu → pastikan nickname, kode, dan (lewat /chat) riwayat pesan lama
+  ikut kembali (riwayat memang tidak perlu dicadangkan terpisah — pesan
+  sudah tersimpan di tabel `pesan` berdasarkan `kodePublik`, jadi otomatis
+  ikut ketemu lagi begitu `kodePublik` + `seedHex` pulih).
+- **SENGAJA BELUM DIKERJAKAN: ganti frasa.** Mengganti frasa dengan benar
+  butuh frasa LAMA (untuk menghapus peti lama, supaya frasa lama betul-betul
+  berhenti berlaku) — itu perlu layar tersendiri ("masukkan frasa lama,
+  lalu buat frasa baru"), sengaja tidak dipaksakan sekarang supaya tidak
+  setengah jadi. Kalau Beye ingin ini, tinggal minta.
+
 ### ⚠️ UTANG yang masih terbuka (per 25 Juli 2026)
 
 1. **Aturan akses database (RLS) masih SANGAT LONGGAR** — siapa pun yang tahu
@@ -404,13 +462,18 @@ untuk divalidasi. Hasilnya:
    (sudah terkunci), tapi orang bisa membanjiri tabel atau menghapus profil.
    **Harus dikencangkan sebelum ada pengguna sungguhan.** Sengaja dibiarkan
    longgar selama uji coba karena belum ada sistem "siapa kamu" di sisi server.
-2. **Peti pemulihan belum ada** — identitas masih hanya di `localStorage`.
-   Hapus data browser / ganti HP = identitas hilang, dan frasa 8 kata belum
-   bisa memanggilnya kembali. Ini pekerjaan berikutnya.
+2. **Peti pemulihan sudah dikode & teruji (29 Jul), tapi tabelnya belum
+   dibuat di Supabase** — Beye perlu menempel isi `supabase/skema-tahap1-peti.sql`
+   di SQL Editor (sekali saja, seperti `skema-tahap2.sql` dulu). Sebelum itu,
+   identitas baru tetap tersimpan LOKAL saja (localStorage) dan halaman rumah
+   akan menunjukkan status "gagal tersimpan" yang jujur, bukan pura-pura
+   berhasil. Identitas Beye sendiri (`Z6PSMKGC`, dibuat sebelum fitur ini
+   ada) juga belum punya peti — dia perlu klik "Buat peti pemulihan
+   sekarang" di halaman rumah (akan dapat frasa BARU) setelah tabelnya ada.
 3. Sisa pesan uji di database (ruang `TEMANUJI~Z6PSMKGC` dan
    `KUUTKUE7~TEMANUJI`) — boleh dihapus kapan saja.
-4. Cabang `jaga-supabase-tetap-hidup` belum digabung ke `main` — menunggu
-   Beye memeriksa lalu bilang "gas" untuk push.
+4. **Ganti frasa belum ada** — sengaja ditunda, lihat penjelasan di bagian
+   "Peti pemulihan" di atas (butuh layar tersendiri: minta frasa lama dulu).
 
 ### ✅ Utang yang sudah DITUTUP — jangan diungkit ulang
 

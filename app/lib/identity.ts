@@ -26,6 +26,7 @@ export type Identitas = {
   seedHex: string; // identitas acak (32 byte), disandikan heksadesimal — RAHASIA
   kodePublik: string; // pengenal yang BOLEH dibagikan, supaya teman bisa menyapa
   dibuatPada: string; // ISO timestamp
+  petiTersimpan?: boolean; // true kalau identitas ini sudah dicadangkan ke peti pemulihan
 };
 
 // Huruf & angka yang tidak mudah tertukar saat dibacakan atau disalin
@@ -105,4 +106,11 @@ export function ambilIdentitas(): Identitas | null {
 
 export function hapusIdentitas(): void {
   localStorage.removeItem(STORAGE_KEY);
+}
+
+/** Tandai identitas ini sudah punya cadangan di peti pemulihan, lalu simpan. */
+export function tandaiPetiTersimpan(id: Identitas): Identitas {
+  const baru: Identitas = { ...id, petiTersimpan: true };
+  simpanIdentitas(baru);
+  return baru;
 }

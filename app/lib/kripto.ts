@@ -34,21 +34,23 @@ const PANJANG_KUNCI = 16; // AES-128-GCM — 16 byte, sesuai RFC 9180 AEAD 0x000
 const PANJANG_NONCE = 12; // 12 byte, sesuai RFC 9180
 
 // ---------- alat bantu penyandian ----------
+// (diekspor supaya bisa dipakai ulang oleh app/lib/peti.ts — sandinya sama,
+// cuma pemakainya beda)
 
-function keBase64(b: Uint8Array): string {
+export function keBase64(b: Uint8Array): string {
   let s = "";
   for (const byte of b) s += String.fromCharCode(byte);
   return btoa(s);
 }
 
-function dariBase64(t: string): Uint8Array {
+export function dariBase64(t: string): Uint8Array {
   const s = atob(t);
   const b = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
   return b;
 }
 
-function hexKeBytes(hex: string): Uint8Array {
+export function hexKeBytes(hex: string): Uint8Array {
   const b = new Uint8Array(hex.length / 2);
   for (let i = 0; i < b.length; i++) {
     b[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
@@ -56,14 +58,14 @@ function hexKeBytes(hex: string): Uint8Array {
   return b;
 }
 
-function bytesKeHex(b: Uint8Array): string {
+export function bytesKeHex(b: Uint8Array): string {
   return Array.from(b)
     .map((x) => x.toString(16).padStart(2, "0"))
     .join("");
 }
 
 /** Salin ke ArrayBuffer murni — WebCrypto menolak Uint8Array bertipe longgar. */
-function buf(b: Uint8Array): ArrayBuffer {
+export function buf(b: Uint8Array): ArrayBuffer {
   return b.slice().buffer as ArrayBuffer;
 }
 
