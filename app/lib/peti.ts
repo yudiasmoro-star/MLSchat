@@ -1,52 +1,36 @@
-// MLSchat — "peti pemulihan" (Tahap 1, bagian yang tersisa).
+// MLSchat — "peti pemulihan".
 //
-// Ide dasarnya: identitas (nickname + seedHex + kodePublik) dicadangkan di
-// server dalam bentuk terkunci, supaya bisa dipanggil kembali di HP lain
-// lewat frasa pemulihan. Frasa itu sendiri TIDAK PERNAH dikirim ke server.
+// Ide dasarnya tidak berubah sejak awal: identitas (nickname + seedHex +
+// kodePublik) dicadangkan di server dalam bentuk TERKUNCI, supaya bisa
+// dipanggil kembali di HP lain. Kunci pembukanya tidak pernah dikirim
+// ke server.
 //
-// PARAMETER DI BERKAS INI TERVERIFIKASI 25 Juli 2026 dari OWASP Password
-// Storage Cheat Sheet (dicek langsung, bukan dari ingatan): Argon2id minimum
-// aman = memori 19 MiB, t=2 (iterasi), p=1 (paralel). Argon2id tidak ada di
-// WebCrypto browser, jadi dipakai pustaka @noble/hashes — sudah jadi
-// dependensi proyek ini (dipakai juga untuk wordlist BIP39).
+// ═══ YANG BERUBAH 30 JULI 2026: SUMBER KUNCINYA ═══
 //
-// Alurnya:
-//   frasa 8 kata --Argon2id--> kunci induk 32 byte --HKDF-SHA256, 2 label-->
+// DULU: frasa 8 kata --Argon2id--> kunci induk.
+// Ditinggalkan karena bebannya tidak masuk akal untuk aplikasi ngobrol —
+// pengguna harus menulis 8 kata Inggris acak di kertas dan menjaganya
+// seumur hidup. Beye, pemilik proyek ini, kehilangan identitasnya sendiri
+// persis karena itu (29 Juli 2026).
+//
+// SEKARANG: sidik jari / Face ID --PRF--> rahasia 32 byte.
+// Lihat `passkey.ts` untuk cara kerja dan batas dukungannya.
+//
+// Yang TIDAK berubah — dan memang sengaja tidak diubah, karena bagian ini
+// sudah terbukti bekerja ujung-ke-ujung (29-30 Juli 2026):
+//   rahasia 32 byte --HKDF-SHA256, 2 label-->
 //     - id pencarian   (dikirim ke server, jadi penunjuk baris di tabel)
 //     - kunci pengunci (AES-256-GCM, TIDAK PERNAH dikirim ke server)
+// Bentuk tabel `peti` (id/nonce/data) juga tidak berubah sama sekali.
 //
-// Kenapa garam Argon2id-nya TETAP, bukan acak per pengguna? Karena belum ada
-// sistem akun di server (server tidak tahu "ini siapa" sebelum peti-nya
-// ditemukan) — kalau garamnya acak dan disimpan di server, kita butuh tahu
-// dulu baris mana yang dicari untuk membaca garamnya, padahal garam itu
-// sendiri yang dipakai menemukan barisnya. Ini aman karena kekuatan
-// sesungguhnya ada di 88 bit acak frasa (keputusan Beye 25 Juli 2026) —
-// bukan di garamnya. Garam acak berguna melawan tabel pelangi lintas-situs
-// untuk kata sandi karangan manusia; frasa di sini dibuatkan aplikasi,
-// jadi tidak relevan.
-//
-// BELUM DIKERJAKAN (sengaja ditunda, lihat CLAUDE.md): mengganti frasa.
-// Itu perlu frasa LAMA untuk menghapus peti lama (supaya frasa lama benar-
-// benar berhenti berlaku) — perlu layar tersendiri, tidak dipaksakan di sini.
+// Kenapa tidak perlu Argon2id lagi? Argon2id dulu dipakai untuk memperlambat
+// penebakan, karena frasa buatan manusia bisa digempur luring. Rahasia dari
+// PRF adalah 32 byte acak penuh dari perangkat keras — tidak ada yang bisa
+// ditebak, jadi memperlambat tidak ada gunanya. HKDF sudah cukup dan benar.
 
-import { argon2idAsync } from "@noble/hashes/argon2.js";
 import { bytesKeHex, buf, dariBase64, keBase64 } from "./kripto";
 import { ambilKlien } from "./supabase";
 import type { Identitas } from "./identity";
-
-const GARAM_TETAP = new TextEncoder().encode("mlschat/peti/garam-tetap/v1");
-
-// OWASP Password Storage Cheat Sheet — minimum Argon2id yang direkomendasikan.
-const PARAM_ARGON2 = { t: 2, m: 19 * 1024, p: 1, dkLen: 32 } as const;
-
-function rapikanFrasa(frasa: string): string {
-  return frasa.trim().toLowerCase().replace(/\s+/g, "-");
-}
-
-async function turunanUtama(frasa: string): Promise<Uint8Array> {
-  const bersih = new TextEncoder().encode(rapikanFrasa(frasa));
-  return argon2idAsync(bersih, GARAM_TETAP, PARAM_ARGON2);
-}
 
 async function hkdfPecah(
   ikm: Uint8Array,
@@ -70,17 +54,19 @@ async function hkdfPecah(
 }
 
 /**
- * Dari satu frasa, turunkan id pencarian (publik) + kunci pengunci (rahasia).
- * Diekspor supaya bisa diuji langsung (lihat uji/peti.mts) tanpa perlu
- * menyambung ke Supabase.
+ * Dari rahasia 32 byte (hasil sidik jari), turunkan id pencarian (publik)
+ * + kunci pengunci (rahasia). Diekspor supaya bisa diuji langsung
+ * (lihat uji/peti.mts) tanpa perlu perangkat maupun Supabase.
  */
 export async function turunanPeti(
-  frasa: string
+  rahasia: Uint8Array
 ): Promise<{ id: string; kunci: CryptoKey }> {
-  const utama = await turunanUtama(frasa);
+  if (rahasia.length < 32) {
+    throw new Error("Rahasia pembuka peti terlalu pendek.");
+  }
   const [idBytes, kunciBytes] = await Promise.all([
-    hkdfPecah(utama, "mlschat/peti/id", 32),
-    hkdfPecah(utama, "mlschat/peti/kunci", 32),
+    hkdfPecah(rahasia, "mlschat/peti/id", 32),
+    hkdfPecah(rahasia, "mlschat/peti/kunci", 32),
   ]);
   const kunci = await crypto.subtle.importKey(
     "raw",
@@ -93,16 +79,16 @@ export async function turunanPeti(
 }
 
 /**
- * Kunci lalu simpan/perbarui peti identitas di server, terkunci dengan frasa.
+ * Kunci lalu simpan/perbarui peti identitas di server.
  * Mengembalikan `id` peti (penunjuk baris) supaya pemanggilnya bisa menyimpan
- * penunjuk itu di perangkat — dipakai untuk mencabut peti lama saat frasa
+ * penunjuk itu di perangkat — dipakai untuk mencabut peti lama kalau kuncinya
  * diganti. `id` ini bukan rahasia: nilainya memang dikirim ke server.
  */
 export async function simpanPetiKeServer(
-  frasa: string,
+  rahasia: Uint8Array,
   identitas: Identitas
 ): Promise<string> {
-  const { id, kunci } = await turunanPeti(frasa);
+  const { id, kunci } = await turunanPeti(rahasia);
 
   const isi = new TextEncoder().encode(JSON.stringify(identitas));
   const nonce = crypto.getRandomValues(new Uint8Array(12));
@@ -128,16 +114,15 @@ export async function simpanPetiKeServer(
 /**
  * Cabut peti lama memakai penunjuk barisnya (bukan frasanya).
  *
- * Ini yang membuat "ganti frasa" mungkin walau frasa LAMA sudah hilang:
- * penunjuk baris disimpan di perangkat saat peti dibuat, jadi barisnya bisa
- * dihapus tanpa perlu membuka isinya. Aman: tanpa frasa, isi baris itu memang
- * tidak bisa dibaca siapa pun — menghapusnya hanya membuang sandi yang sudah
- * tidak ada kuncinya.
+ * Penunjuk baris disimpan di perangkat saat peti dibuat, jadi barisnya bisa
+ * dihapus tanpa perlu membuka isinya. Aman: tanpa kuncinya, isi baris itu
+ * memang tidak bisa dibaca siapa pun — menghapusnya hanya membuang sandi
+ * yang sudah tidak ada kuncinya.
  *
  * Sengaja TIDAK melempar galat: mencabut peti lama adalah kerja bersih-bersih.
- * Kalau gagal (jaringan putus, misalnya), frasa BARU tetap sudah tersimpan dan
+ * Kalau gagal (jaringan putus, misalnya), peti BARU tetap sudah tersimpan dan
  * tetap berfungsi — jangan sampai kegagalan sepele ini membuat pengguna
- * mengira frasa barunya tidak jadi.
+ * mengira cadangan barunya tidak jadi.
  */
 export async function cabutPetiLama(id: string): Promise<boolean> {
   try {
@@ -152,15 +137,14 @@ export async function cabutPetiLama(id: string): Promise<boolean> {
 }
 
 /**
- * Cari & buka peti pakai frasa. Kembalikan `null` kalau tidak ada peti
- * dengan id itu (bisa berarti frasa salah, atau memang belum pernah
- * dibuat — dua kemungkinan itu sengaja tidak dibedakan, supaya tidak
- * membocorkan info ke penebak).
+ * Cari & buka peti. Kembalikan `null` kalau tidak ada peti dengan id itu
+ * (bisa berarti sidik jarinya milik passkey lain, atau petinya memang belum
+ * pernah dibuat — dua kemungkinan itu sengaja tidak dibedakan).
  */
 export async function ambilPetiDariServer(
-  frasa: string
+  rahasia: Uint8Array
 ): Promise<{ identitas: Identitas; petiId: string } | null> {
-  const { id, kunci } = await turunanPeti(frasa);
+  const { id, kunci } = await turunanPeti(rahasia);
 
   const klien = await ambilKlien();
   const { data, error } = await klien
@@ -181,8 +165,8 @@ export async function ambilPetiDariServer(
     const identitas = JSON.parse(
       new TextDecoder().decode(terbuka)
     ) as Identitas;
-    // Penunjuk baris ikut dikembalikan supaya perangkat baru pun bisa
-    // mengganti frasa nanti tanpa mengulang perhitungan Argon2id yang berat.
+    // Penunjuk baris ikut dikembalikan supaya perangkat hasil pemulihan
+    // juga bisa mencabut peti lama kalau kuncinya diganti nanti.
     return { identitas, petiId: id };
   } catch {
     throw new Error(

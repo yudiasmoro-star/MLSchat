@@ -1,25 +1,22 @@
-// Logika identitas MLSchat (Tahap 1 — bagian yang TIDAK butuh riset kripto).
+// Logika identitas MLSchat.
 //
-// Yang SUDAH final di sini:
-//   - Identitas = bilangan acak dari pengacak aman bawaan browser
-//     (crypto.getRandomValues). Ini sesuai keputusan terkunci: identitas acak,
-//     BUKAN diturunkan dari frasa.
-//   - Frasa dipilih acak dari daftar kata baku BIP39 (pustaka @scure/bip39).
+// Identitas = 32 byte acak dari pengacak aman bawaan browser
+// (crypto.getRandomValues). Ini keputusan terkunci sejak awal: identitas
+// dibuat acak di perangkat, BUKAN diturunkan dari sesuatu yang diingat
+// pengguna — supaya cara memulihkannya bisa diganti kapan saja tanpa
+// mengganti identitasnya.
 //
-// Yang MASIH DITUNDA (menunggu riset — lihat CLAUDE.md):
-//   - Jumlah kata frasa (sekarang 6) — bisa berubah setelah verifikasi kekuatan.
-//   - Cara frasa mengunci "peti" & pengiriman peti terenkripsi ke server.
-//   - Penyimpanan lokal ini masih apa adanya; nanti diamankan oleh peti.
-
-import { wordlist } from "@scure/bip39/wordlists/english.js";
+// Keputusan itu terbukti berharga pada 30 Juli 2026: cara pemulihan
+// berubah total dari "frasa 8 kata" ke "sidik jari", dan identitas siapa
+// pun tidak perlu dibuat ulang.
+//
+// Semua yang berhubungan dengan frasa 8 kata (buatFrasa, wordlist BIP39,
+// JUMLAH_KATA_FRASA) DIHAPUS 30 Juli 2026 atas keputusan Beye. Jangan
+// dihidupkan lagi tanpa alasan baru — beban menghafal/menulis 8 kata
+// terbukti terlalu berat untuk pengguna awam, dan Beye sendiri kehilangan
+// identitasnya karenanya.
 
 const STORAGE_KEY = "mlschat.identity.v0";
-
-// Jumlah kata frasa — DIPUTUSKAN BEYE 25 Juli 2026 setelah hitungan diverifikasi.
-// Daftar kata BIP39 berisi 2048 kata = 11 bit per kata, jadi 8 kata = 88 bit.
-// Alasan naik dari 6 (66 bit): peti tersimpan di server, jadi bisa digempur
-// luring selamanya, sementara ongkos menggempur selalu turun tiap tahun.
-export const JUMLAH_KATA_FRASA = 8;
 
 export type Identitas = {
   nickname: string;
@@ -28,13 +25,18 @@ export type Identitas = {
   dibuatPada: string; // ISO timestamp
   petiTersimpan?: boolean; // true kalau identitas ini sudah dicadangkan ke peti pemulihan
 
-  // Penunjuk baris peti di server (hasil turunan satu arah dari frasa).
+  // Penunjuk baris peti di server (hasil turunan satu arah dari kunci peti).
   // BUKAN rahasia: nilai yang sama persis sudah tersimpan di server sebagai
-  // kolom `id`, dan frasa TIDAK bisa dihitung mundur dari sini (Argon2id).
-  // Gunanya: supaya frasa bisa diganti tanpa perlu tahu frasa LAMA — peti
-  // lama bisa dicabut memakai penunjuk ini. Identitas yang dibuat sebelum
-  // 29 Juli 2026 tidak punya ini, jadi frasa lamanya tidak bisa dicabut.
+  // kolom `id`, dan kuncinya TIDAK bisa dihitung mundur dari sini (HKDF).
+  // Gunanya: mencabut peti lama saat cara pemulihannya diganti.
   petiId?: string;
+
+  // Cara pemulihan yang aktif untuk identitas ini.
+  //   "sidikJari" — peti dibuka oleh passkey (lihat passkey.ts)
+  //   "berkas"    — pengguna menyimpan berkas kunci sendiri
+  // Kosong = belum punya cadangan sama sekali. Halaman rumah HARUS
+  // mengatakannya apa adanya, bukan berlagak aman.
+  caraPulih?: "sidikJari" | "berkas";
 };
 
 // Huruf & angka yang tidak mudah tertukar saat dibacakan atau disalin
@@ -59,15 +61,6 @@ function randomIndex(max: number): number {
     n = buf[0];
   } while (n >= batas);
   return n % max;
-}
-
-/** Buat frasa pemulihan: beberapa kata acak dari daftar baku, dipisah "-". */
-export function buatFrasa(jumlah: number = JUMLAH_KATA_FRASA): string {
-  const kata: string[] = [];
-  for (let i = 0; i < jumlah; i++) {
-    kata.push(wordlist[randomIndex(wordlist.length)]);
-  }
-  return kata.join("-");
 }
 
 /** Buat identitas acak 32 byte (256 bit) dari pengacak aman browser. */
@@ -117,15 +110,16 @@ export function hapusIdentitas(): void {
 }
 
 /**
- * Tandai identitas ini sudah punya cadangan di peti pemulihan, lalu simpan.
+ * Tandai identitas ini sudah punya cadangan, lalu simpan.
  * `petiId` (penunjuk baris di server) ikut disimpan bila diketahui, supaya
- * frasa bisa diganti nanti tanpa perlu frasa lama.
+ * peti lama bisa dicabut kalau cara pemulihannya diganti nanti.
  */
 export function tandaiPetiTersimpan(
   id: Identitas,
-  petiId?: string
+  petiId?: string,
+  caraPulih: "sidikJari" | "berkas" = "sidikJari"
 ): Identitas {
-  const baru: Identitas = { ...id, petiTersimpan: true };
+  const baru: Identitas = { ...id, petiTersimpan: true, caraPulih };
   if (petiId) baru.petiId = petiId;
   simpanIdentitas(baru);
   return baru;

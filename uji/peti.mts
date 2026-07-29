@@ -1,20 +1,18 @@
-// Uji lapisan kripto peti pemulihan MLSchat — TANPA menyambung ke Supabase
-// (fungsi simpan/ambil di app/lib/peti.ts butuh server Next.js jalan lewat
-// /api/konfigurasi; yang diuji di sini murni turunan Argon2id+HKDF dan
-// kuncian AES-256-GCM-nya).
+// Uji lapisan kripto peti pemulihan MLSchat — TANPA perangkat & TANPA Supabase.
+//
+// Yang diuji di sini: turunan HKDF dari rahasia sidik jari, dan kuncian
+// AES-256-GCM-nya. Bagian sidik jarinya sendiri (WebAuthn/PRF) TIDAK bisa
+// diuji di Node — butuh perangkat asli dengan Face ID/Touch ID. Itu harus
+// dibuktikan langsung di HP; lihat CLAUDE.md.
 //
 // CATATAN: logika turunan di bawah sengaja disalin dari app/lib/peti.ts,
 // BUKAN diimpor langsung — peti.ts mengimpor "./supabase" tanpa akhiran
 // berkas (gaya lazim di seluruh app/), yang cocok untuk bundler Next.js
-// tapi ditolak oleh Node kalau dijalankan langsung. Kalau parameter Argon2id
-// di peti.ts berubah, salinan di sini ikut perlu diperbarui.
+// tapi ditolak oleh Node kalau dijalankan langsung. Kalau label HKDF di
+// peti.ts berubah, salinan di sini ikut perlu diperbarui.
 //
 // Jalankan dari folder proyek:  node --experimental-strip-types uji/peti.mts
-import { argon2idAsync } from "@noble/hashes/argon2.js";
 import { buf, keBase64, dariBase64, bytesKeHex } from "../app/lib/kripto.ts";
-
-const GARAM_TETAP = new TextEncoder().encode("mlschat/peti/garam-tetap/v1");
-const PARAM_ARGON2 = { t: 2, m: 19 * 1024, p: 1, dkLen: 32 } as const;
 
 async function hkdfPecah(ikm: Uint8Array, info: string, panjangByte: number) {
   const bahan = await crypto.subtle.importKey("raw", buf(ikm), "HKDF", false, [
@@ -33,14 +31,11 @@ async function hkdfPecah(ikm: Uint8Array, info: string, panjangByte: number) {
   return new Uint8Array(bit);
 }
 
-async function turunanPeti(frasa: string) {
-  const bersih = new TextEncoder().encode(
-    frasa.trim().toLowerCase().replace(/\s+/g, "-")
-  );
-  const utama = await argon2idAsync(bersih, GARAM_TETAP, PARAM_ARGON2);
+async function turunanPeti(rahasia: Uint8Array) {
+  if (rahasia.length < 32) throw new Error("Rahasia pembuka peti terlalu pendek.");
   const [idBytes, kunciBytes] = await Promise.all([
-    hkdfPecah(utama, "mlschat/peti/id", 32),
-    hkdfPecah(utama, "mlschat/peti/kunci", 32),
+    hkdfPecah(rahasia, "mlschat/peti/id", 32),
+    hkdfPecah(rahasia, "mlschat/peti/kunci", 32),
   ]);
   const kunci = await crypto.subtle.importKey(
     "raw",
@@ -54,16 +49,18 @@ async function turunanPeti(frasa: string) {
 
 async function kunciIsi(kunci: CryptoKey, teks: string) {
   const nonce = crypto.getRandomValues(new Uint8Array(12));
-  const isi = new TextEncoder().encode(teks);
   const terkunci = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: buf(nonce) },
     kunci,
-    buf(isi)
+    buf(new TextEncoder().encode(teks))
   );
   return { nonce: keBase64(nonce), data: keBase64(new Uint8Array(terkunci)) };
 }
 
-async function bukaIsi(kunci: CryptoKey, bungkus: { nonce: string; data: string }) {
+async function bukaIsi(
+  kunci: CryptoKey,
+  bungkus: { nonce: string; data: string }
+) {
   const terbuka = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: buf(dariBase64(bungkus.nonce)) },
     kunci,
@@ -72,59 +69,82 @@ async function bukaIsi(kunci: CryptoKey, bungkus: { nonce: string; data: string 
   return new TextDecoder().decode(terbuka);
 }
 
-const frasaBeye = "pagi-lumbung-kerikil-oval-tenda-jauh-mentari-ombak";
-const frasaLain = "malam-sungai-kerikil-oval-tenda-jauh-mentari-ombak"; // beda 1 kata
+// Dua "hasil sidik jari" yang berbeda. Di dunia nyata angka ini datang dari
+// PRF milik passkey; di sini cukup 32 byte acak, karena sifat yang diuji
+// sama saja.
+const rahasiaA = crypto.getRandomValues(new Uint8Array(32));
+const rahasiaB = crypto.getRandomValues(new Uint8Array(32));
 
-console.log("(perlu beberapa detik — Argon2id memang sengaja lambat)");
+// Beda SATU bit saja dari A — untuk memastikan turunannya benar-benar
+// berubah total, bukan mirip-mirip.
+const rahasiaAmiring = new Uint8Array(rahasiaA);
+rahasiaAmiring[31] ^= 0x01;
+
+let lulus = 0;
+let gagal = 0;
+function periksa(nomor: number, judul: string, ok: boolean) {
+  if (ok) lulus++;
+  else gagal++;
+  console.log(`${nomor}. ${judul}: ${ok ? "✓" : "GAGAL ✗"}`);
+}
 
 const t0 = Date.now();
-const a1 = await turunanPeti(frasaBeye);
-console.log(`1. waktu turunan Argon2id: ${Date.now() - t0}ms`);
+const a1 = await turunanPeti(rahasiaA);
+const msTurunan = Date.now() - t0;
 
-const a2 = await turunanPeti(frasaBeye);
-console.log(
-  "2. frasa sama -> id pencarian sama?",
-  a1.id === a2.id ? "ya ✓" : "TIDAK — BAHAYA"
-);
+const a2 = await turunanPeti(rahasiaA);
+periksa(1, "rahasia sama -> id pencarian sama", a1.id === a2.id);
 
-const b1 = await turunanPeti(frasaLain);
-console.log(
-  "3. frasa beda 1 kata -> id pencarian beda?",
-  a1.id !== b1.id ? "ya ✓" : "TIDAK — BAHAYA"
-);
+const b1 = await turunanPeti(rahasiaB);
+periksa(2, "rahasia beda -> id pencarian beda", a1.id !== b1.id);
+
+const miring = await turunanPeti(rahasiaAmiring);
+periksa(3, "beda 1 bit -> id berubah total", a1.id !== miring.id);
 
 const identitasAsli = JSON.stringify({
   nickname: "Beye",
   seedHex: "aa".repeat(32),
-  kodePublik: "Z6PSMKGC",
+  kodePublik: "BGK7HJJY",
   dibuatPada: new Date().toISOString(),
 });
 
 const bungkus = await kunciIsi(a1.kunci, identitasAsli);
-console.log(
-  "4. sandi memuat teks asli?",
-  bungkus.data.includes("Z6PSMKGC") || bungkus.data.includes("Beye")
-    ? "YA (BAHAYA!)"
-    : "tidak ✓"
+periksa(
+  4,
+  "sandi tidak memuat teks asli",
+  !bungkus.data.includes("BGK7HJJY") && !bungkus.data.includes("Beye")
 );
 
 const dibuka = await bukaIsi(a2.kunci, bungkus);
-console.log(
-  "5. dibuka ulang dari frasa yang sama -> identitas balik utuh?",
-  dibuka === identitasAsli ? "ya ✓" : "TIDAK — GAGAL"
-);
+periksa(5, "dibuka ulang dengan rahasia sama -> identitas utuh", dibuka === identitasAsli);
 
+let ditolakRahasiaLain = false;
 try {
   await bukaIsi(b1.kunci, bungkus);
-  console.log("6. dibuka pakai frasa lain: LOLOS — GAGAL TOTAL");
 } catch {
-  console.log("6. dibuka pakai frasa lain: ditolak ✓");
+  ditolakRahasiaLain = true;
 }
+periksa(6, "dibuka pakai rahasia lain -> ditolak", ditolakRahasiaLain);
 
-const bungkusTerusak = { ...bungkus, data: bungkus.data.slice(0, -4) + "AAAA" };
+let ditolakRusak = false;
 try {
-  await bukaIsi(a1.kunci, bungkusTerusak);
-  console.log("7. data yang diutak-atik: LOLOS — GAGAL TOTAL");
+  await bukaIsi(a1.kunci, {
+    ...bungkus,
+    data: bungkus.data.slice(0, -4) + "AAAA",
+  });
 } catch {
-  console.log("7. data yang diutak-atik: ditolak ✓");
+  ditolakRusak = true;
 }
+periksa(7, "data yang diutak-atik -> ditolak", ditolakRusak);
+
+let ditolakPendek = false;
+try {
+  await turunanPeti(new Uint8Array(16));
+} catch {
+  ditolakPendek = true;
+}
+periksa(8, "rahasia terlalu pendek -> ditolak", ditolakPendek);
+
+console.log(`\nwaktu turunan: ${msTurunan}ms (dulu ±400ms karena Argon2id)`);
+console.log(`hasil: ${lulus} lulus, ${gagal} gagal`);
+if (gagal > 0) process.exit(1);

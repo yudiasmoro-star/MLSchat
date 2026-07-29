@@ -7,6 +7,17 @@
 
 Terakhir diperbarui: 29 Juli 2026
 
+> ## 🔑 PERUBAHAN BESAR 30 JULI 2026 — FRASA 8 KATA DIHAPUS
+>
+> Pemulihan identitas **tidak lagi memakai frasa 8 kata**. Diganti
+> **sidik jari / Face ID** (passkey + perluasan WebAuthn PRF), dengan
+> **berkas kunci** sebagai jaring pengaman untuk perangkat yang tidak
+> mendukung. Keputusan Beye setelah ia sendiri kehilangan identitasnya.
+> **Jangan hidupkan lagi frasa 8 kata tanpa alasan baru.**
+> Ada di cabang `pemulihan-sidik-jari`, **belum tayang** — menunggu Beye
+> membuktikannya di HP-nya sendiri (sidik jari tidak bisa diuji dari laptop).
+> Detail lengkap: bagian "PEMULIHAN SIDIK JARI" di bawah.
+
 > ## ⚡ BACA INI DULU — ringkasan 30 detik
 >
 > - **Tahap 2 (chat 1-1 terenkripsi) SUDAH SELESAI** dan terbukti ujung-ke-ujung
@@ -401,6 +412,89 @@ untuk divalidasi. Hasilnya:
    **DITUNDA** untuk v1 (lihat bagian 3, "Ruang lingkup v1"). Belum ada
    keputusan baru untuk memajukannya — tinjau lagi saat mendekati Tahap 6
    (PWA) kalau Beye ingin mengubah cakupan v1.
+
+#### 🔑 PEMULIHAN SIDIK JARI — dikerjakan 30 Juli 2026, BELUM TAYANG
+
+**Kenapa berubah.** Rancangan lama (frasa 8 kata di kertas) meniru dompet
+kripto. Untuk aplikasi ngobrol dengan teman, bebannya tidak sepadan — dan
+buktinya keras: Beye, pemilik proyek ini, kehilangan identitasnya sendiri
+karena tidak sempat menulis frasanya. Bukan cuma masalah kita: proyek
+Matrix/Element punya laporan resmi berjudul persis "desain saat ini membuat
+pengguna sangat mungkin kehilangan kunci pemulihannya"
+(github.com/element-hq/element-web/issues/15416).
+
+**Keputusan Beye 30 Juli 2026:** jalan pulang lewat sidik jari + perangkat
+kedua; frasa 8 kata **dihapus sama sekali**; pekerjaan 29 Juli (cocokkan 3
+kata) dibuang, mulai dari nol.
+
+**Keputusan teknis Claude (dan alasannya):** tetap ada **satu** jaring
+pengaman berupa berkas kunci, khusus perangkat yang tidak mendukung sidik
+jari. Tanpa itu, pengguna tersebut tidak punya jalan pulang sama sekali —
+persis masalah yang sedang dihapus. Tidak melanggar "hapus 8 kata": tidak
+ada yang dihafal atau ditulis, dan pengguna berperangkat normal tidak
+pernah melihat pilihan ini.
+
+**Riset (30 Juli 2026, dicek ke sumber — jangan ulangi dari nol):**
+- PRF bekerja dengan passkey iCloud Keychain di **Safari 18+ / iOS 18.4+**
+  (18.0–18.3 sempat ada bug kehilangan data, sudah diperbaiki). Android
+  kuat. Windows Hello sejak pembaruan Februari 2026.
+- **TIDAK didukung:** kunci fisik USB/NFC (YubiKey) dan alur QR
+  antar-perangkat. Dua-duanya bukan cara pakai MLSchat.
+- Sumber: corbado.com/blog/passkeys-prf-webauthn, developers.yubico.com
+
+**Berkas yang berubah:**
+- BARU `app/lib/passkey.ts` — deteksi dukungan, buat & ambil kunci PRF.
+  Menangani platform yang tidak mengembalikan PRF saat *create* (minta
+  ulang lewat `get()`).
+- BARU `app/lib/berkasKunci.ts` — unduh/baca berkas kunci. **Sengaja tanpa
+  PIN**: PIN 6 angka cuma ~sejuta kemungkinan, tertebak cepat oleh yang
+  sudah memegang berkasnya — rasa aman palsu plus satu hal lagi untuk
+  dilupakan. Diganti kejujuran: "berkas ini setara kunci rumah".
+- `app/lib/peti.ts` — Argon2id + frasa DIBUANG. `turunanPeti()` sekarang
+  menerima 32 byte hasil PRF, lalu HKDF seperti biasa. **Bentuk tabel
+  `peti` tidak berubah sama sekali.** Argon2id tidak perlu lagi karena
+  rahasia PRF sudah 32 byte acak penuh — tidak ada yang bisa ditebak.
+- `app/lib/identity.ts` — `buatFrasa`, `JUMLAH_KATA_FRASA`, wordlist BIP39
+  dibuang. Field baru `caraPulih: "sidikJari" | "berkas"`.
+- `app/page.tsx` — layar frasa & pulihkan-dengan-frasa diganti `amankan`
+  dan `pulihkan`.
+- **Dependensi dibuang:** `@scure/bip39` dan `@noble/hashes`. Halaman utama
+  turun 12,1 kB → 8,0 kB; muat awal 200 kB → 188 kB.
+- Waktu buka peti turun **±400 ms → 11 ms** (tidak ada Argon2id lagi).
+
+**⚠️ SATU ALAMAT RESMI HARUS DIPILIH.** Passkey terikat nama domain.
+Sidik jari yang dibuat di `mlschat.vercel.app` TIDAK dikenali di
+`mlschat.yudi.biz.id`. `rp.id` sengaja tidak diisi (ikut alamat yang
+dibuka). Sebelum ada pengguna sungguhan, pilih satu (usul Claude:
+`mlschat.yudi.biz.id`) dan alihkan yang lain. **Belum diputuskan Beye.**
+
+**Bukti uji (30 Juli 2026):**
+- `uji/peti.mts` ditulis ulang — 8 uji LULUS (id konsisten, beda 1 bit →
+  id berubah total, sandi tidak memuat teks asli, buka ulang utuh, rahasia
+  lain ditolak, data diutak-atik ditolak, rahasia pendek ditolak).
+- Peramban: alur daftar → layar "Amankan dengan sidik jari" tampil benar;
+  "Nanti saja" → halaman rumah menyebut terus terang identitas belum punya
+  jalan pulang.
+- Jalur berkas kunci diuji penuh: berkas salah ditolak dengan pesan awam;
+  berkas benar → identitas kembali utuh byte-demi-byte; unduhan
+  menghasilkan berkas bernama benar, berpenanda, berisi peringatan.
+- `npm run build` bersih, konsol tanpa galat, tabel `peti` tidak tersentuh.
+- **BELUM DIUJI: sidik jari sungguhan.** Butuh perangkat asli. Peramban
+  panel melaporkan Windows Hello tersedia, tapi sengaja TIDAK dipicu —
+  akan memunculkan dialog Windows di layar Beye tanpa aba-aba. Pembuktian
+  harus di HP Beye.
+
+**Bug yang tertangkap saat uji:** daftar "yang sudah bisa dipakai" sempat
+memuat butir "Diamankan dengan sidik jari" — muncul tepat di atas
+peringatan "belum punya jalan pulang". Daftar itu soal kemampuan aplikasi,
+bukan status per identitas. Butirnya dibuang.
+
+**Migrasi identitas lama:** identitas Beye `BGK7HJJY` ("Jali") masih pakai
+peti berbasis frasa; peti itu tidak bisa dibuka versi baru. Setelah tayang,
+Beye tinggal menekan "Amankan dengan sidik jari" — identitas, kode, dan
+riwayat obrolan tetap utuh, yang dibuat ulang hanya petinya. Peti lama Jali
+tidak bisa dicabut otomatis (dibuat sebelum `petiId` ada) → hapus manual
+setelah peti baru terbukti. Kertas 8 kata boleh dibuang setelah itu.
 
 #### 🏆 PETI PEMULIHAN TERBUKTI DALAM KEADAAN SUNGGUHAN — 29/30 Juli 2026
 
