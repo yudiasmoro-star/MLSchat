@@ -447,6 +447,11 @@ body {
   font-size: 13.5px;
   padding: 9px 14px;
   border-radius: var(--r-sm);
+
+  /* Tombol kecil tetap harus nyaman ditekan jari. Tanpa ini tingginya cuma
+     42px — di bawah 48px yang jadi patokan kami (WCAG/Apple/Material).
+     Diketahui 29 Juli 2026 saat mengukur langsung di browser, bukan menaksir. */
+  min-height: 48px;
 }
 
 .actions {

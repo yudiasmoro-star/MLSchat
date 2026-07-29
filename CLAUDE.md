@@ -13,7 +13,9 @@ Terakhir diperbarui: 29 Juli 2026
 >   di produksi, 25 Jul 2026. Ini tahap paling menentukan, dan sudah lewat.
 > - **Tahap 1 SELESAI — peti pemulihan terbukti ujung-ke-ujung, 29 Jul 2026.**
 >   Beye sudah menjalankan SQL-nya; daftar→hapus→pulihkan sudah diuji nyata,
->   identitas kembali identik. Menunggu Beye bilang "gas" untuk push ke `main`.
+>   identitas kembali identik. **SUDAH di `main` & tayang di produksi**
+>   (commit `8d8cf1d`) — diperiksa ulang langsung di https://mlschat.vercel.app
+>   pada 29 Jul 2026: tombol "Buat peti pemulihan sekarang" bekerja.
 > - **Riset kripto sudah selesai** (RFC 9180, RFC 9420, MDN, OWASP). Jangan
 >   diulang dari nol. Kalau WebSearch error, pakai `curl` — lihat bagian 5.
 >   **Update 29 Jul: WebSearch sudah normal lagi** (sempat error 24-25 Jul).
@@ -388,9 +390,8 @@ untuk divalidasi. Hasilnya:
    `SUPABASE_PUBLISHABLE_KEY` yang MEMANG kunci publik (sudah dikirim ke
    browser lewat `/api/konfigurasi`), jadi ditulis langsung di berkas
    workflow — **tidak perlu** Beye menambah apa pun di pengaturan GitHub.
-   Ada di cabang `jaga-supabase-tetap-hidup`, **menunggu Beye menyetujui
-   sebelum digabung & didorong ke `main`** (karena push = tayang otomatis
-   lewat Vercel).
+   Sempat menunggu persetujuan di cabang `jaga-supabase-tetap-hidup`;
+   **SUDAH digabung & didorong ke `main` 29 Jul 2026** (commit `06da66b`).
 3. **Batas anggota grup (mis. 10 orang)** — masuk akal, tapi Tahap 4 (grup
    MLS) belum mulai sama sekali. Belum perlu diputuskan sekarang; tinjau
    lagi saat Tahap 4 dimulai.
@@ -401,7 +402,66 @@ untuk divalidasi. Hasilnya:
    keputusan baru untuk memajukannya — tinjau lagi saat mendekati Tahap 6
    (PWA) kalau Beye ingin mengubah cakupan v1.
 
-#### ✅ Peti pemulihan — DIKODE & TERUJI, 29 Juli 2026 — MENUNGGU 1 LANGKAH BEYE
+#### 🔧 CACAT DITEMUKAN & DIPERBAIKI: jalan buntu saat frasa hilang (29 Jul 2026)
+
+**Apa yang terjadi.** Beye membuat peti untuk identitasnya, lalu frasanya
+hilang (tidak sempat ditulis). Ternyata **tidak ada jalan keluar sama sekali**:
+tombol "Buat peti pemulihan sekarang" hanya dirender saat
+`statusPeti !== "berhasil"`, jadi begitu peti aktif tombolnya lenyap. Pengguna
+terkunci dengan peti yang tidak bisa dibuka dan tanpa cara membuat frasa baru.
+Melanggar prinsip proyek sendiri: tidak boleh ada layar tanpa jalan keluar.
+Penyebabnya: saat membangun fitur, yang dibayangkan cuma "pengguna yang belum
+punya peti" — bukan "pengguna yang punya peti tapi kehilangan frasanya".
+
+**Perbaikannya** (cabang `frasa-baru-tanpa-frasa-lama`):
+
+- `identity.ts` — `Identitas` dapat field baru `petiId?: string`, yaitu
+  penunjuk baris peti di server. **Bukan rahasia**: nilai yang sama persis
+  sudah ada di server sebagai kolom `id`, dan frasa tidak bisa dihitung mundur
+  darinya (Argon2id satu arah). `tandaiPetiTersimpan(id, petiId?)`.
+- `peti.ts` — `simpanPetiKeServer` sekarang MENGEMBALIKAN `id`;
+  `ambilPetiDariServer` mengembalikan `{identitas, petiId}` (supaya perangkat
+  hasil pemulihan pun bisa ganti frasa tanpa mengulang Argon2id yang berat);
+  fungsi baru `cabutPetiLama(id)` menghapus baris peti lama.
+- **Inilah yang membuat "ganti frasa" akhirnya mungkin tanpa frasa LAMA** —
+  utang lama di daftar bawah. Kuncinya: peti lama dicabut lewat penunjuk
+  barisnya, bukan lewat frasanya.
+- `cabutPetiLama` sengaja **tidak melempar galat**: mencabut peti lama itu
+  kerja bersih-bersih. Kalau gagal, frasa BARU tetap sudah tersimpan dan
+  berlaku — jangan sampai kegagalan sepele membuat pengguna mengira frasa
+  barunya batal.
+- **Urutan disengaja**: simpan peti BARU dulu, cabut yang lama belakangan.
+  Kalau dibalik, gagal di tengah jalan bisa meninggalkan pengguna TANPA peti
+  sama sekali — jauh lebih berbahaya daripada satu baris sandi usang.
+- `page.tsx` — halaman rumah kini selalu punya jalan keluar: tombol
+  "Lupa 8 katamu? Buat yang baru" → panel konfirmasi → layar frasa
+  (mode `frasaBaru`) → "Pakai kata-kata ini".
+- **Kejujuran tampilan**: kalau `petiId` TIDAK ada (identitas dibuat sebelum
+  29 Jul 2026, termasuk milik Beye), layar frasa menampilkan catatan jujur
+  bahwa frasa lama **tidak bisa dicabut** dan masih bisa membuka identitas
+  kalau tercecer. Tidak ditutup-tutupi dengan kalimat manis.
+- `globals.css` — `.btn.small` diberi `min-height: 48px`. **Diukur langsung
+  di browser: tingginya cuma 42px**, di bawah patokan 48px yang dipakai
+  proyek ini. Berlaku juga untuk tombol kecil lama ("Detail kunci",
+  "Mulai mengobrol", "Hapus identitas", "Salin" di /chat) — semua kini 48px.
+
+**Bukti uji (29 Jul 2026, dev lokal + Supabase produksi):**
+1. Identitas gaya lama (peti aktif, tanpa `petiId`) → tombol MUNCUL (dulu
+   tidak ada sama sekali) → frasa baru keluar → baris baru masuk ke server,
+   `petiId` tersimpan di perangkat.
+2. Diulang sekali lagi (kali ini `petiId` sudah ada) → baris peti LAMA
+   **hilang sendiri** dari server, tinggal yang baru. Pencabutan terbukti.
+3. Peti milik Beye tidak tersentuh sepanjang pengujian (dicek per baris).
+4. Baris uji dibersihkan; tabel `peti` kembali hanya berisi 1 baris milik Beye.
+5. `node --experimental-strip-types uji/peti.mts` → 7 uji LULUS.
+6. `npm run build` bersih; tidak ada galat di konsol browser.
+
+**Catatan jebakan (biar tidak terulang):** menjalankan `npm run build`
+sementara `next dev` masih hidup membuat halaman dev jadi kosong — keduanya
+berebut folder `.next`. Kalau halaman tiba-tiba blank, nyalakan ulang server
+dev-nya; bukan kodenya yang rusak.
+
+#### ✅ Peti pemulihan — SELESAI & TAYANG DI PRODUKSI, 29 Juli 2026
 
 Sisa pekerjaan Tahap 1 (lihat "Keputusan yang SUDAH DIKUNCI" di bagian 3)
 sekarang sudah dikerjakan:
@@ -441,6 +501,34 @@ sekarang sudah dikerjakan:
   dulu sebelum tabelnya dibuat. Dikonfirmasi lewat `curl` langsung ke
   Supabase: `PGRST205 — Could not find the table 'public.peti'`. Artinya
   kodenya benar, tinggal tabelnya dibuat.
+- **✅ IDENTITAS BEYE SENDIRI SUDAH PUNYA PETI — 29 Juli 2026 (sore).**
+  Beye menekan sendiri tombol "Buat peti pemulihan sekarang" di produksi
+  (16:10:55 UTC), jadi frasanya FRASA BARU — identitasnya dibuat sebelum
+  fitur peti ada, frasa lama memang tidak pernah ada.
+  **⚠️ KOREKSI PENTING — identitas Beye yang sebenarnya adalah `S9BABDNJ`
+  (nickname huruf kecil "beye", dibuat 25 Jul 2026 WIB), BUKAN `Z6PSMKGC`.**
+  `Z6PSMKGC` (nickname "Beye") ternyata identitas UJI lama dari 24 Jul.
+  Catatan lama di berkas ini sempat salah menyebut `Z6PSMKGC` sebagai
+  identitas Beye — jangan terulang. Dipastikan dari tangkapan layar halaman
+  rumah Beye sendiri: nama "beye", kode `S9BABDNJ`, "Peti pemulihan aktif".
+  Verifikasi server (`curl` + `SUPABASE_SECRET_KEY`): tabel `peti` 1 baris,
+  isi asli 160 byte, nama/kode/kunci TIDAK terbaca sepotong pun.
+  **CATATAN METODE — jangan diulangi:** sempat diklaim "160 byte = persis
+  ukuran identitas `Z6PSMKGC`" sebagai bukti kepemilikan. Itu SALAH:
+  `Z6PSMKGC` dan `S9BABDNJ` sama-sama 160 byte (nickname sama-sama 4 huruf,
+  kode sama-sama 8 karakter). Ukuran ciphertext TIDAK bisa membedakan
+  identitas. Yang benar-benar memastikan: catatan waktu (`diperbarui_pada`
+  peti 16:10:55, pesan pertama dari `S9BABDNJ` 16:11:37 — 42 detik
+  sesudahnya) + tangkapan layar Beye.
+  Frasanya tidak pernah lewat chat — Claude sengaja menolak membuatkannya
+  dari sini justru karena itu; ini pola yang harus dipertahankan.
+  **BELUM dipastikan: uji pulih di browser lain untuk identitas ini**
+  (per 29 Jul sore masih ditanyakan ke Beye).
+- **Tombol "Buat peti pemulihan sekarang" diverifikasi di PRODUKSI**
+  (29 Jul 2026) memakai identitas lama tiruan di browser panel: tombol
+  muncul → frasa 8 kata keluar → status berubah "Peti pemulihan aktif" →
+  baris masuk ke Supabase, isinya tidak terbaca. Baris & identitas uji
+  itu sudah dihapus lagi.
 - **✅ TERBUKTI UJUNG-KE-UJUNG — 29 Juli 2026.** Beye sudah menjalankan
   `skema-tahap1-peti.sql`. Uji nyata: daftar identitas ("Uji Pemulihan",
   kode `9FUUR5M3`) → dicatat `nickname`/`seedHex`/`kodePublik`/`dibuatPada`
@@ -467,13 +555,16 @@ sekarang sudah dikerjakan:
    longgar selama uji coba karena belum ada sistem "siapa kamu" di sisi server.
 2. ~~Peti pemulihan belum ada~~ **✅ SELESAI 29 Jul 2026** — tabel dibuat,
    terbukti ujung-ke-ujung (lihat bagian 5, subbagian "Peti pemulihan").
-   Sisa PR kecil: identitas Beye sendiri (`Z6PSMKGC`, dibuat sebelum fitur
-   ini ada) belum punya peti — tinggal klik "Buat peti pemulihan sekarang"
-   di halaman rumah (akan dapat frasa BARU) kapan pun Beye mau.
+   Sisa PR kecil (identitas Beye sendiri `Z6PSMKGC` belum punya peti) juga
+   **SUDAH DITUTUP 29 Jul 2026 sore** — Beye menekan sendiri tombolnya,
+   terverifikasi dari sisi server. Frasanya ada di tangan Beye saja.
 3. Sisa pesan uji di database (ruang `TEMANUJI~Z6PSMKGC` dan
    `KUUTKUE7~TEMANUJI`) — boleh dihapus kapan saja.
-4. **Ganti frasa belum ada** — sengaja ditunda, lihat penjelasan di bagian
-   "Peti pemulihan" di atas (butuh layar tersendiri: minta frasa lama dulu).
+4. ~~Ganti frasa belum ada~~ **✅ SELESAI DIKODE 29 Jul 2026** (cabang
+   `frasa-baru-tanpa-frasa-lama`, MENUNGGU persetujuan Beye sebelum tayang).
+   Dulu diperkirakan butuh frasa LAMA; ternyata tidak perlu — cukup menyimpan
+   penunjuk baris peti (`petiId`) di perangkat, lalu peti lama dicabut lewat
+   penunjuk itu. Lihat bagian "CACAT DITEMUKAN & DIPERBAIKI" di atas.
 
 ### ✅ Utang yang sudah DITUTUP — jangan diungkit ulang
 

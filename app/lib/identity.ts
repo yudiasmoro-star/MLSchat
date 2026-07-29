@@ -27,6 +27,14 @@ export type Identitas = {
   kodePublik: string; // pengenal yang BOLEH dibagikan, supaya teman bisa menyapa
   dibuatPada: string; // ISO timestamp
   petiTersimpan?: boolean; // true kalau identitas ini sudah dicadangkan ke peti pemulihan
+
+  // Penunjuk baris peti di server (hasil turunan satu arah dari frasa).
+  // BUKAN rahasia: nilai yang sama persis sudah tersimpan di server sebagai
+  // kolom `id`, dan frasa TIDAK bisa dihitung mundur dari sini (Argon2id).
+  // Gunanya: supaya frasa bisa diganti tanpa perlu tahu frasa LAMA — peti
+  // lama bisa dicabut memakai penunjuk ini. Identitas yang dibuat sebelum
+  // 29 Juli 2026 tidak punya ini, jadi frasa lamanya tidak bisa dicabut.
+  petiId?: string;
 };
 
 // Huruf & angka yang tidak mudah tertukar saat dibacakan atau disalin
@@ -108,9 +116,17 @@ export function hapusIdentitas(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-/** Tandai identitas ini sudah punya cadangan di peti pemulihan, lalu simpan. */
-export function tandaiPetiTersimpan(id: Identitas): Identitas {
+/**
+ * Tandai identitas ini sudah punya cadangan di peti pemulihan, lalu simpan.
+ * `petiId` (penunjuk baris di server) ikut disimpan bila diketahui, supaya
+ * frasa bisa diganti nanti tanpa perlu frasa lama.
+ */
+export function tandaiPetiTersimpan(
+  id: Identitas,
+  petiId?: string
+): Identitas {
   const baru: Identitas = { ...id, petiTersimpan: true };
+  if (petiId) baru.petiId = petiId;
   simpanIdentitas(baru);
   return baru;
 }
