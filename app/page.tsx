@@ -611,71 +611,88 @@ export default function Home() {
                     </span>
                   </span>
                 </li>
-                {identitas.caraPulih === "sidikJari" && (
-                  <li className="done">
-                    <span className="mark" aria-hidden="true">
-                      ●
-                    </span>
-                    <span>
-                      Jalan pulang aktif
-                      <span className="when">
-                        sidik jarimu bisa memanggil identitas ini kembali di HP
-                        lain
-                      </span>
-                    </span>
-                  </li>
-                )}
-                {identitas.caraPulih === "berkas" && (
-                  <li className="done">
-                    <span className="mark" aria-hidden="true">
-                      ●
-                    </span>
-                    <span>
-                      Jalan pulang aktif
-                      <span className="when">
-                        lewat berkas kunci yang kamu simpan sendiri
-                      </span>
-                    </span>
-                  </li>
-                )}
               </ul>
 
-              {/* Belum punya jalan pulang sama sekali. Sebelum 30 Juli 2026
-                  keadaan ini ditulis "Peti pemulihan aktif" — benar secara
-                  teknis tapi menyesatkan, dan Beye kehilangan identitasnya
-                  karena percaya kalimat itu. Sekarang disebut apa adanya. */}
-              {!identitas.caraPulih && (
-                <div className="note" style={{ marginTop: "14px" }}>
-                  <strong>Identitas ini belum punya jalan pulang.</strong> Kalau
-                  data situs di browser ini dibersihkan atau HP-mu hilang,
-                  identitasmu ikut hilang dan tidak ada yang bisa
-                  mengembalikannya. Butuh satu ketukan saja untuk mengamankannya.
-                  <div className="actions" style={{ marginTop: "12px" }}>
-                    <button className="btn primary small" onClick={mulaiAmankan}>
-                      {adaSidikJari === false
-                        ? "Simpan berkas kunci"
+              {/* ══ SATU BLOK "JALAN PULANG" YANG SELALU SAMA DI SEMUA
+                     PERANGKAT ══
+
+                  Dua kesalahan yang diperbaiki di sini, 30 Juli 2026, setelah
+                  Beye mencari tombol sidik jari di HP-nya dan tidak
+                  menemukannya:
+
+                  1. Tombol "Amankan dengan sidik jari" dulu HANYA muncul
+                     kalau identitas belum punya jalan pulang sama sekali.
+                     Begitu Beye memulihkan Jali lewat berkas kunci, aplikasi
+                     menganggap urusan selesai lalu menyembunyikan tombolnya —
+                     jalan buntu, PERSIS kesalahan 29 Juli yang sudah pernah
+                     diperbaiki lalu terulang. Sekarang tombolnya selalu ada
+                     selama sidik jari belum aktif.
+
+                  2. Tampilan diam-diam berbeda antara HP dan laptop, karena
+                     mengikuti kemampuan perangkat tanpa pernah menjelaskan
+                     apa pun. Dari sisi pengguna itu terlihat seperti aplikasi
+                     yang tidak konsisten. Sekarang perbedaannya DIKATAKAN,
+                     bukan disembunyikan. */}
+              <div style={{ marginTop: "16px" }}>
+                <p className="section-label">Jalan pulang</p>
+
+                {identitas.caraPulih === "sidikJari" ? (
+                  <p className="muted" style={{ fontSize: "14px" }}>
+                    <strong>Aman.</strong> Sidik jarimu bisa memanggil identitas
+                    ini kembali di perangkat lain.
+                  </p>
+                ) : identitas.caraPulih === "berkas" ? (
+                  <p className="muted" style={{ fontSize: "14px" }}>
+                    Sekarang identitas ini bergantung pada{" "}
+                    <strong>berkas kunci</strong> yang kamu simpan sendiri.
+                    Berfungsi, tapi berkas gampang terhapus dan gampang terbaca
+                    orang lain kalau perangkatnya dipakai bergantian.
+                  </p>
+                ) : (
+                  <p className="muted" style={{ fontSize: "14px" }}>
+                    <strong>Identitas ini belum punya jalan pulang.</strong>{" "}
+                    Kalau data situs di browser ini dibersihkan atau
+                    perangkatmu hilang, identitasmu ikut hilang dan tidak ada
+                    yang bisa mengembalikannya.
+                  </p>
+                )}
+
+                <div className="actions" style={{ marginTop: "12px" }}>
+                  {adaSidikJari !== false && identitas.caraPulih !== "sidikJari" && (
+                    <button
+                      className="btn primary small"
+                      onClick={mulaiAmankan}
+                      disabled={adaSidikJari === null}
+                    >
+                      {adaSidikJari === null
+                        ? "Memeriksa perangkat…"
                         : "Amankan dengan sidik jari"}
                     </button>
-                  </div>
+                  )}
+                  <button className="btn ghost small" onClick={simpanBerkasKunci}>
+                    {berkasBaruSiap
+                      ? "Berkas kunci tersimpan ✓"
+                      : "Simpan berkas kunci"}
+                  </button>
                 </div>
-              )}
 
-              {/* Pindah antar-alamat / antar-browser.
-                  Sidik jari terikat SATU nama alamat situs: kunci yang dibuat
-                  di alamat A tidak dikenali di alamat B, dan penyimpanan
-                  browser pun terpisah per alamat. Tanpa jalan ekspor manual,
-                  pindah alamat = identitas seolah hilang. Beye hampir
-                  mengalaminya lagi saat memilih alamat resmi, 30 Juli 2026. */}
-              <div style={{ marginTop: "14px" }}>
-                <button className="btn ghost small" onClick={simpanBerkasKunci}>
-                  {berkasBaruSiap
-                    ? "Berkas kunci tersimpan ✓"
-                    : "Simpan berkas kunci"}
-                </button>
+                {/* Kenapa perangkat ini berbeda dari perangkat lain milikmu —
+                    dikatakan terus terang, bukan dibiarkan jadi teka-teki. */}
+                {adaSidikJari === false && (
+                  <p className="hint">
+                    Perangkat ini <strong>tidak mendukung pengaman sidik jari</strong>,
+                    jadi tombolnya tidak muncul di sini — di perangkat lain milikmu
+                    mungkin muncul. Penyebab yang paling sering: layar HP belum
+                    dikunci dengan PIN/pola/sidik jari, atau halaman ini dibuka
+                    dari dalam aplikasi lain (misalnya link yang diketuk di
+                    WhatsApp). Coba buka lewat browser Chrome/Safari langsung.
+                  </p>
+                )}
+
                 <p className="hint">
-                  Untuk memindahkan identitas ini ke browser atau alamat lain —
-                  atau sekadar cadangan tambahan. Berkasnya setara kunci rumah:
-                  siapa pun yang membukanya menjadi kamu.
+                  Berkas kunci berguna untuk memindahkan identitas ini ke browser
+                  atau alamat lain, dan sebagai cadangan tambahan. Berkasnya
+                  setara kunci rumah: siapa pun yang membukanya menjadi kamu.
                 </p>
               </div>
             </div>
