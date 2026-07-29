@@ -402,6 +402,42 @@ untuk divalidasi. Hasilnya:
    keputusan baru untuk memajukannya — tinjau lagi saat mendekati Tahap 6
    (PWA) kalau Beye ingin mengubah cakupan v1.
 
+#### 🏆 PETI PEMULIHAN TERBUKTI DALAM KEADAAN SUNGGUHAN — 29/30 Juli 2026
+
+Bukan uji simulasi. Beye **benar-benar kehilangan** identitas `S9BABDNJ`
+("beye") di komputernya setelah menjalankan *clear cache & site data* di
+browser, sementara frasa 8 katanya memang tidak pernah ditulis. Identitas itu
+**hilang permanen** — petinya ada di server tapi kuncinya tidak ada lagi di
+dunia. Isinya: 4 pesan uji, umur 5 hari, tidak ada pengguna lain terdampak.
+
+Yang menyelamatkan keadaan: HP Beye ternyata memegang identitas LAIN,
+`BGK7HJJY` ("Jali", dibuat 25 Jul saat menguji obrolan dua pihak), dan di
+situ layar frasa masih tampil. Beye menulis 8 katanya di kertas, menekan
+simpan (peti baru masuk server 16:54:45 UTC), lalu **memulihkannya di
+komputer yang site data-nya baru saja dibersihkan** — dan muncul
+"Halo, Jali".
+
+**Inilah uji ujung-ke-ujung yang paling sahih sejauh ini:** perangkat yang
+benar-benar kosong, frasa dari kertas, tanpa bantuan apa pun dari Claude
+(Claude tidak pernah melihat frasanya). Pemulihan terbukti operasi baca
+saja — dua baris peti di server tidak berubah sedikit pun sesudahnya.
+
+**⚠️ LUBANG PRODUK YANG DITEMUKAN — WAJIB DITUTUP SEBELUM ADA PENGGUNA ASLI.**
+Membersihkan data situs di browser = identitas hilang selamanya kalau frasa
+tidak tersimpan. Tidak ada penyimpanan web yang selamat dari tindakan itu
+(localStorage & IndexedDB sama-sama terhapus), jadi obatnya bukan teknis
+melainkan perilaku: buat menyimpan frasa jadi tak terhindarkan, dan ingatkan
+ulang. Tombol "Lupa 8 katamu? Buat yang baru" (dibuat hari yang sama) menutup
+sebagian — tapi hanya berguna selama masih ada SATU perangkat yang memegang
+identitas itu. Belum dikerjakan; usul sudah disampaikan ke Beye 30 Jul 2026.
+
+**Catatan identitas (biar tidak salah lagi):** identitas Beye yang hidup
+sekarang adalah **`BGK7HJJY` — nickname "Jali"**, dan inilah satu-satunya
+yang punya frasa tersimpan (di kertas Beye). `S9BABDNJ` ("beye") HILANG.
+`Z6PSMKGC`, `6TT59S5H`, `KUUTKUE7`, `TEMANUJI` = identitas uji lama.
+Baris peti `1666a803…` (16:10:55 UTC) adalah peti `S9BABDNJ` yang sudah
+tidak ada kuncinya — sandi mati, menunggu izin Beye untuk dibuang.
+
 #### 🔧 CACAT DITEMUKAN & DIPERBAIKI: jalan buntu saat frasa hilang (29 Jul 2026)
 
 **Apa yang terjadi.** Beye membuat peti untuk identitasnya, lalu frasanya
