@@ -11,9 +11,9 @@ Terakhir diperbarui: 29 Juli 2026
 >
 > - **Tahap 2 (chat 1-1 terenkripsi) SUDAH SELESAI** dan terbukti ujung-ke-ujung
 >   di produksi, 25 Jul 2026. Ini tahap paling menentukan, dan sudah lewat.
-> - **PETI PEMULIHAN (sisa Tahap 1) sudah dikode & teruji, 29 Jul 2026.**
->   Tinggal 1 langkah dari Beye: jalankan `supabase/skema-tahap1-peti.sql`
->   di SQL Editor. Lihat bagian 5, subbagian "Peti pemulihan".
+> - **Tahap 1 SELESAI — peti pemulihan terbukti ujung-ke-ujung, 29 Jul 2026.**
+>   Beye sudah menjalankan SQL-nya; daftar→hapus→pulihkan sudah diuji nyata,
+>   identitas kembali identik. Menunggu Beye bilang "gas" untuk push ke `main`.
 > - **Riset kripto sudah selesai** (RFC 9180, RFC 9420, MDN, OWASP). Jangan
 >   diulang dari nol. Kalau WebSearch error, pakai `curl` — lihat bagian 5.
 >   **Update 29 Jul: WebSearch sudah normal lagi** (sempat error 24-25 Jul).
@@ -185,7 +185,7 @@ Urutan pengerjaan (tiap tahap harus menghasilkan bukti yang bisa dilihat Beye):
 | Tahap | Isi | Status |
 |---|---|---|
 | **0** | Fondasi: repo + Vercel + Supabase → web bisa dibuka dari HP | ✅ **SELESAI** (24 Jul 2026) |
-| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | 🔨 **HAMPIR SELESAI** (29 Jul) — kodenya sudah jadi & teruji; menunggu Beye menjalankan satu berkas SQL, lalu satu uji nyata terakhir |
+| **1** | Daftar & masuk tanpa nomor HP + peti pemulihan | ✅ **SELESAI** (29 Jul) — terbukti ujung-ke-ujung: daftar → hapus dari perangkat → pulihkan pakai frasa → identitas kembali identik |
 | 2 | Chat 1-1 E2E — **tahap paling menentukan** | ✅ **SELESAI** (25 Jul 2026) — terbukti ujung-ke-ujung |
 | 3 | Undangan link & QR | Belum |
 | 4 | Grup terenkripsi (MLS) | Belum |
@@ -441,14 +441,17 @@ sekarang sudah dikerjakan:
   dulu sebelum tabelnya dibuat. Dikonfirmasi lewat `curl` langsung ke
   Supabase: `PGRST205 — Could not find the table 'public.peti'`. Artinya
   kodenya benar, tinggal tabelnya dibuat.
-- **BELUM bisa diverifikasi ujung-ke-ujung** (peti tersimpan → identitas
-  benar-benar pulih di "device" lain) karena tabelnya belum ada. Begitu
-  Beye menjalankan `skema-tahap1-peti.sql`, lakukan satu uji nyata:
-  daftar → catat frasa → hapus identitas dari perangkat → pulihkan pakai
-  frasa itu → pastikan nickname, kode, dan (lewat /chat) riwayat pesan lama
-  ikut kembali (riwayat memang tidak perlu dicadangkan terpisah — pesan
-  sudah tersimpan di tabel `pesan` berdasarkan `kodePublik`, jadi otomatis
-  ikut ketemu lagi begitu `kodePublik` + `seedHex` pulih).
+- **✅ TERBUKTI UJUNG-KE-UJUNG — 29 Juli 2026.** Beye sudah menjalankan
+  `skema-tahap1-peti.sql`. Uji nyata: daftar identitas ("Uji Pemulihan",
+  kode `9FUUR5M3`) → dicatat `nickname`/`seedHex`/`kodePublik`/`dibuatPada`
+  dari localStorage → hapus identitas dari perangkat → pulihkan pakai frasa
+  8 kata yang sama → **localStorage yang baru identik byte-demi-byte**
+  dengan sebelum dihapus. Dicek juga langsung ke Supabase lewat `curl`:
+  baris di tabel `peti` cuma berisi sandi acak (base64), tidak ada satu kata
+  pun dari nickname/kode yang terbaca. Baris uji sudah dihapus lagi
+  (tabelnya kosong seperti semula). Riwayat pesan tidak perlu dicadangkan
+  terpisah — begitu `kodePublik` + `seedHex` pulih, pesan lama di tabel
+  `pesan` otomatis ketemu lagi (sudah terbukti dari desain Tahap 2).
 - **SENGAJA BELUM DIKERJAKAN: ganti frasa.** Mengganti frasa dengan benar
   butuh frasa LAMA (untuk menghapus peti lama, supaya frasa lama betul-betul
   berhenti berlaku) — itu perlu layar tersendiri ("masukkan frasa lama,
@@ -462,14 +465,11 @@ sekarang sudah dikerjakan:
    (sudah terkunci), tapi orang bisa membanjiri tabel atau menghapus profil.
    **Harus dikencangkan sebelum ada pengguna sungguhan.** Sengaja dibiarkan
    longgar selama uji coba karena belum ada sistem "siapa kamu" di sisi server.
-2. **Peti pemulihan sudah dikode & teruji (29 Jul), tapi tabelnya belum
-   dibuat di Supabase** — Beye perlu menempel isi `supabase/skema-tahap1-peti.sql`
-   di SQL Editor (sekali saja, seperti `skema-tahap2.sql` dulu). Sebelum itu,
-   identitas baru tetap tersimpan LOKAL saja (localStorage) dan halaman rumah
-   akan menunjukkan status "gagal tersimpan" yang jujur, bukan pura-pura
-   berhasil. Identitas Beye sendiri (`Z6PSMKGC`, dibuat sebelum fitur ini
-   ada) juga belum punya peti — dia perlu klik "Buat peti pemulihan
-   sekarang" di halaman rumah (akan dapat frasa BARU) setelah tabelnya ada.
+2. ~~Peti pemulihan belum ada~~ **✅ SELESAI 29 Jul 2026** — tabel dibuat,
+   terbukti ujung-ke-ujung (lihat bagian 5, subbagian "Peti pemulihan").
+   Sisa PR kecil: identitas Beye sendiri (`Z6PSMKGC`, dibuat sebelum fitur
+   ini ada) belum punya peti — tinggal klik "Buat peti pemulihan sekarang"
+   di halaman rumah (akan dapat frasa BARU) kapan pun Beye mau.
 3. Sisa pesan uji di database (ruang `TEMANUJI~Z6PSMKGC` dan
    `KUUTKUE7~TEMANUJI`) — boleh dihapus kapan saja.
 4. **Ganti frasa belum ada** — sengaja ditunda, lihat penjelasan di bagian
