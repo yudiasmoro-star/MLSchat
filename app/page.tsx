@@ -21,7 +21,11 @@ import {
   type Identitas,
   JUMLAH_KATA_FRASA,
 } from "./lib/identity";
-import { ambilPetiDariServer, simpanPetiKeServer } from "./lib/peti";
+import {
+  ambilPetiDariServer,
+  cabutPetiLama,
+  simpanPetiKeServer,
+} from "./lib/peti";
 
 /** Ubah pesan galat teknis jadi kalimat yang bisa dipahami tanpa jargon. */
 function jelaskanGalatPeti(e: unknown): string {
@@ -70,9 +74,10 @@ export default function Home() {
   const [showKunci, setShowKunci] = useState(false);
   const [seedTerbuka, setSeedTerbuka] = useState(false);
   const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
-  const [modePetiLayar, setModePetiLayar] = useState<"daftar" | "buatPeti">(
-    "daftar"
-  );
+  const [modePetiLayar, setModePetiLayar] = useState<
+    "daftar" | "buatPeti" | "frasaBaru"
+  >("daftar");
+  const [konfirmasiFrasaBaru, setKonfirmasiFrasaBaru] = useState(false);
   const [statusPeti, setStatusPeti] = useState<StatusPeti>("idle");
   const [frasaMasuk, setFrasaMasuk] = useState("");
   const [sedangMemulihkan, setSedangMemulihkan] = useState(false);
@@ -104,13 +109,25 @@ export default function Home() {
     setLayar("showphrase");
   }
 
-  /** Kunci lalu kirim peti ke server; tidak menahan pemakaian kalau gagal. */
+  /**
+   * Kunci lalu kirim peti ke server; tidak menahan pemakaian kalau gagal.
+   *
+   * Urutannya disengaja: peti BARU disimpan lebih dulu, peti lama dicabut
+   * belakangan. Kalau dibalik, kegagalan di tengah jalan bisa meninggalkan
+   * pengguna tanpa peti sama sekali — kehilangan jalan pulang jauh lebih
+   * berbahaya daripada meninggalkan satu baris sandi usang di server.
+   */
   async function simpanPetiSekarang(frasaDipakai: string, id: Identitas) {
     setStatusPeti("menyimpan");
+    const petiLama = id.petiId;
     try {
-      await simpanPetiKeServer(frasaDipakai, id);
-      setIdentitas(tandaiPetiTersimpan(id));
+      const petiIdBaru = await simpanPetiKeServer(frasaDipakai, id);
+      setIdentitas(tandaiPetiTersimpan(id, petiIdBaru));
       setStatusPeti("berhasil");
+
+      if (petiLama && petiLama !== petiIdBaru) {
+        void cabutPetiLama(petiLama);
+      }
     } catch (e) {
       console.error("Gagal menyimpan peti pemulihan:", e);
       setStatusPeti("gagal");
@@ -130,13 +147,25 @@ export default function Home() {
     void simpanPetiSekarang(frasa, id);
   }
 
-  /** Untuk identitas yang sudah ada tapi belum (atau gagal) punya peti. */
-  function mulaiBuatPeti() {
+  /**
+   * Buat frasa baru untuk identitas yang SUDAH ada.
+   *
+   * Dipakai untuk dua keadaan sekaligus:
+   *   - belum (atau gagal) punya peti  -> mode "buatPeti"
+   *   - sudah punya peti, tapi frasanya hilang atau ingin diganti
+   *     -> mode "frasaBaru"
+   *
+   * Yang kedua ini dulu MUSTAHIL dilakukan lewat tampilan: begitu peti aktif,
+   * tombolnya hilang sama sekali — jalan buntu. Ditemukan 29 Juli 2026 saat
+   * Beye kehilangan frasanya sendiri.
+   */
+  function mulaiBuatPeti(mode: "buatPeti" | "frasaBaru" = "buatPeti") {
     if (!identitas || statusPeti === "menyimpan") return;
     setFrasa(buatFrasa());
     setTersimpan(false);
     setSalinStatus(false);
-    setModePetiLayar("buatPeti");
+    setKonfirmasiFrasaBaru(false);
+    setModePetiLayar(mode);
     setLayar("showphrase");
   }
 
@@ -164,7 +193,10 @@ export default function Home() {
         );
         return;
       }
-      const dipulihkan = tandaiPetiTersimpan(ditemukan);
+      const dipulihkan = tandaiPetiTersimpan(
+        ditemukan.identitas,
+        ditemukan.petiId
+      );
       setIdentitas(dipulihkan);
       setStatusPeti("berhasil");
       setFrasaMasuk("");
@@ -424,12 +456,27 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
             <h2 className="card-title">
               {modePetiLayar === "daftar"
                 ? `Simpan ${JUMLAH_KATA_FRASA} kata ini`
+                : modePetiLayar === "frasaBaru"
+                ? `${JUMLAH_KATA_FRASA} kata baru untuk identitasmu`
                 : `${JUMLAH_KATA_FRASA} kata untuk peti pemulihanmu`}
             </h2>
             <p className="muted">
-              Inilah jalan pulang ke identitasmu kalau kamu ganti HP atau
-              browser. Aplikasi yang membuatkannya, supaya tidak mudah ditebak.
+              {modePetiLayar === "frasaBaru"
+                ? "Mulai sekarang inilah jalan pulang ke identitasmu."
+                : "Inilah jalan pulang ke identitasmu kalau kamu ganti HP atau browser. Aplikasi yang membuatkannya, supaya tidak mudah ditebak."}
             </p>
+
+            {/* Kejujuran soal frasa LAMA. Peti lama hanya bisa dicabut kalau
+                penunjuk barisnya tersimpan di perangkat ini. Identitas yang
+                dibuat sebelum 29 Juli 2026 tidak punya penunjuk itu — dan
+                pengguna berhak tahu, bukan ditenangkan dengan kalimat manis. */}
+            {modePetiLayar === "frasaBaru" && (
+              <p className="hint">
+                {identitas?.petiId
+                  ? "Kata-kata yang lama berhenti berlaku begitu kamu simpan yang ini."
+                  : "Catatan jujur: kata-kata lamamu tidak bisa kami cabut — cadangan lamamu dibuat sebelum aplikasi ini bisa menandainya, jadi kami sendiri tidak tahu yang mana. Kalau kata-kata lama itu memang sudah hilang, tidak ada yang perlu dikhawatirkan. Tapi kalau tercecer di tempat yang bisa dibaca orang lain, kata-kata itu masih bisa membuka identitasmu."}
+              </p>
+            )}
 
             <div className="phrase">
               {frasa.split("-").map((kata, i) => (
@@ -480,7 +527,11 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                 }
                 disabled={!tersimpan}
               >
-                {modePetiLayar === "daftar" ? "Masuk" : "Simpan ke peti"}
+                {modePetiLayar === "daftar"
+                  ? "Masuk"
+                  : modePetiLayar === "frasaBaru"
+                  ? "Pakai kata-kata ini"
+                  : "Simpan ke peti"}
               </button>
               <button
                 className="btn ghost"
@@ -577,6 +628,45 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                   </li>
                 )}
               </ul>
+
+              {/* Jalan keluar untuk yang frasanya hilang atau ingin diganti.
+                  Sebelum 29 Juli 2026 bagian ini tidak ada sama sekali begitu
+                  peti aktif — pengguna terkunci tanpa cara membuat frasa baru. */}
+              {statusPeti === "berhasil" && !konfirmasiFrasaBaru && (
+                <div className="actions" style={{ marginTop: "10px" }}>
+                  <button
+                    className="btn ghost small"
+                    onClick={() => setKonfirmasiFrasaBaru(true)}
+                  >
+                    Lupa {JUMLAH_KATA_FRASA} katamu? Buat yang baru
+                  </button>
+                </div>
+              )}
+
+              {statusPeti === "berhasil" && konfirmasiFrasaBaru && (
+                <div style={{ marginTop: "10px" }}>
+                  <p className="note" style={{ marginTop: 0 }}>
+                    Kamu akan dibuatkan {JUMLAH_KATA_FRASA} kata yang baru untuk
+                    identitas yang sama. Kodemu, obrolanmu, dan semua isinya
+                    tetap utuh — yang berubah hanya kata-kata untuk memanggilnya
+                    kembali. Siapkan kertas dulu.
+                  </p>
+                  <div className="actions" style={{ marginTop: "10px" }}>
+                    <button
+                      className="btn primary small"
+                      onClick={() => mulaiBuatPeti("frasaBaru")}
+                    >
+                      Buatkan kata-kata baru
+                    </button>
+                    <button
+                      className="btn ghost small"
+                      onClick={() => setKonfirmasiFrasaBaru(false)}
+                    >
+                      Nanti saja
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -642,7 +732,7 @@ Siapa pun yang membaca frasa ini bisa memakai identitasmu.
                 <div className="actions" style={{ marginTop: "10px" }}>
                   <button
                     className="btn ghost small"
-                    onClick={mulaiBuatPeti}
+                    onClick={() => mulaiBuatPeti("buatPeti")}
                     disabled={statusPeti === "menyimpan"}
                   >
                     {statusPeti === "menyimpan"

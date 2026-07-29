@@ -92,11 +92,16 @@ export async function turunanPeti(
   return { id: bytesKeHex(idBytes), kunci };
 }
 
-/** Kunci lalu simpan/perbarui peti identitas di server, terkunci dengan frasa. */
+/**
+ * Kunci lalu simpan/perbarui peti identitas di server, terkunci dengan frasa.
+ * Mengembalikan `id` peti (penunjuk baris) supaya pemanggilnya bisa menyimpan
+ * penunjuk itu di perangkat — dipakai untuk mencabut peti lama saat frasa
+ * diganti. `id` ini bukan rahasia: nilainya memang dikirim ke server.
+ */
 export async function simpanPetiKeServer(
   frasa: string,
   identitas: Identitas
-): Promise<void> {
+): Promise<string> {
   const { id, kunci } = await turunanPeti(frasa);
 
   const isi = new TextEncoder().encode(JSON.stringify(identitas));
@@ -117,6 +122,33 @@ export async function simpanPetiKeServer(
     { onConflict: "id" }
   );
   if (error) throw error;
+  return id;
+}
+
+/**
+ * Cabut peti lama memakai penunjuk barisnya (bukan frasanya).
+ *
+ * Ini yang membuat "ganti frasa" mungkin walau frasa LAMA sudah hilang:
+ * penunjuk baris disimpan di perangkat saat peti dibuat, jadi barisnya bisa
+ * dihapus tanpa perlu membuka isinya. Aman: tanpa frasa, isi baris itu memang
+ * tidak bisa dibaca siapa pun — menghapusnya hanya membuang sandi yang sudah
+ * tidak ada kuncinya.
+ *
+ * Sengaja TIDAK melempar galat: mencabut peti lama adalah kerja bersih-bersih.
+ * Kalau gagal (jaringan putus, misalnya), frasa BARU tetap sudah tersimpan dan
+ * tetap berfungsi — jangan sampai kegagalan sepele ini membuat pengguna
+ * mengira frasa barunya tidak jadi.
+ */
+export async function cabutPetiLama(id: string): Promise<boolean> {
+  try {
+    const klien = await ambilKlien();
+    const { error } = await klien.from("peti").delete().eq("id", id);
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    console.error("Peti lama gagal dicabut (frasa baru tetap berlaku):", e);
+    return false;
+  }
 }
 
 /**
@@ -127,7 +159,7 @@ export async function simpanPetiKeServer(
  */
 export async function ambilPetiDariServer(
   frasa: string
-): Promise<Identitas | null> {
+): Promise<{ identitas: Identitas; petiId: string } | null> {
   const { id, kunci } = await turunanPeti(frasa);
 
   const klien = await ambilKlien();
@@ -146,7 +178,12 @@ export async function ambilPetiDariServer(
       kunci,
       buf(dariBase64(data.data))
     );
-    return JSON.parse(new TextDecoder().decode(terbuka)) as Identitas;
+    const identitas = JSON.parse(
+      new TextDecoder().decode(terbuka)
+    ) as Identitas;
+    // Penunjuk baris ikut dikembalikan supaya perangkat baru pun bisa
+    // mengganti frasa nanti tanpa mengulang perhitungan Argon2id yang berat.
+    return { identitas, petiId: id };
   } catch {
     throw new Error(
       "Petinya ditemukan tapi tidak bisa dibuka — kemungkinan datanya rusak."
