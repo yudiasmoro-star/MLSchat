@@ -25,7 +25,7 @@ pengirim dan penerima, bahkan pemilik server pun tidak bisa membacanya.
 |---|---|
 | Tampilan (frontend) | PWA, di-hosting di Vercel |
 | Data & realtime | Supabase (database, pesan langsung, autentikasi) |
-| Kode | GitHub (akun `yudiasmoro-star`, repo private) |
+| Kode | GitHub (akun `yudiasmoro-star`, repo publik) |
 
 ## Dokumen
 
@@ -36,9 +36,8 @@ pengirim dan penerima, bahkan pemilik server pun tidak bisa membacanya.
 
 ## Status
 
-Tahap perancangan selesai. Berikutnya: **Tahap 0 — fondasi**
-(repo + Vercel + Supabase tersambung, alamat web bisa dibuka dari HP).
+Tahap 2 selesai: pesan berdua terenkripsi ujung-ke-ujung dan terbukti antara dua pihak sungguhan. Live di https://mlschat.vercel.app — masih v0.1, dipakai untuk pengujian terbatas.
 
 ## Lisensi
 
-Belum ditentukan.
+MIT — bebas dipakai, disalin, dan diubah, termasuk untuk keperluan komersial, asalkan mencantumkan pemberitahuan hak cipta dan lisensi ini. Lihat berkas LICENSE.
